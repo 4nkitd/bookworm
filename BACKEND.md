@@ -21,7 +21,7 @@ Wrangler emulates R2 locally. Run `node --test worker.test.mjs` on Node 22 to ex
 1. Run `wrangler login` and `wrangler d1 create bookworm`. Replace the all-zero `database_id` in `wrangler.jsonc` with the returned UUID. Keep the binding name `DB`.
 2. Run both schema commands above with `--remote` in place of `--local`. They can be applied repeatedly. Create the bucket with `wrangler r2 bucket create bookworm-private`. Keep public access disabled, including r2.dev and custom domains. Use a separate bucket for each environment.
 3. For key storage, generate a separate production secret and enter it at the `wrangler secret put SARVAM_ENCRYPTION_KEY` prompt for the `bookworm` Worker. This command can create or update a live Worker. Keep a secure backup. Replacing the secret requires re-encrypting saved values or asking users to re-enter their keys.
-4. Before public use, configure Cloudflare rate limiting for login, registration, uploads and paid APIs. Check the plan's CPU budget for password hashing and subrequest limit for library reads (one R2 read per book). The Worker does not implement throttling or email verification.
+4. Rate limits are configured for authentication (12 attempts per IP per minute) and paid APIs plus imports (30 requests per account per minute). Cloudflare counts per location. Check the plan's CPU budget for password hashing and subrequest limit for library reads (one R2 read per book). Each account supports 20 uploads, each with at most 3,000 lessons. Email verification and recovery are not implemented.
 
 ## API
 

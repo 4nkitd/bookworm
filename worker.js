@@ -241,12 +241,12 @@ function parseBook(raw) {
     fail(400, 'Invalid book JSON');
   }
   const { title, subtitle, lessons } = input ?? {};
-  if (typeof title !== 'string' || !title.trim() || typeof subtitle !== 'string' || !Array.isArray(lessons) || !lessons.length) {
+  if (typeof title !== 'string' || !title.trim() || title.length > 500 || typeof subtitle !== 'string' || subtitle.length > 500 || !Array.isArray(lessons) || !lessons.length || lessons.length > 3000) {
     fail(400, 'Invalid book');
   }
   let total = 0;
   const entries = lessons.map(lesson => {
-    if (typeof lesson?.title !== 'string' || typeof lesson.reference !== 'string') fail(400, 'Invalid lesson');
+    if (typeof lesson?.title !== 'string' || lesson.title.length > 250 || typeof lesson.reference !== 'string' || lesson.reference.length > 250) fail(400, 'Invalid lesson');
     const languages = Object.keys(targets).filter(lang => Object.hasOwn(lesson, lang));
     if (languages.length !== 1) fail(400, 'Expected one language per lesson');
     const [lang] = languages;
@@ -263,14 +263,18 @@ async function importBook(request, env, accountId) {
   const form = await readUpload(request);
   const file = form.get('file');
   if (!(file instanceof File) || !file.size) fail(400, 'Missing file');
+  if (!/\.(epub|pdf|txt|md)$/i.test(file.name)) fail(415,'Choose an EPUB, PDF, TXT or Markdown file.');
   if (file.size > 10 * 1024 * 1024) fail(413, 'Maximum file size is 10 MiB');
   const book = parseBook(form.get('book'));
+  const inserted=await env.DB.prepare('INSERT INTO books (id,account_id) SELECT ?,? WHERE (SELECT count(*) FROM books WHERE account_id=?) < 20 RETURNING id')
+    .bind(book.id,accountId,accountId).first();
+  if(!inserted)fail(409,'Your private library is full. Remove a book before importing another.');
   const path = `books/${accountId}/${book.id}`;
-  await env.PRIVATE.put(`${path}/original`, file);
   try {
+    await env.PRIVATE.put(`${path}/original`, file);
     await env.PRIVATE.put(`${path}/book.json`, JSON.stringify(book));
-    await env.DB.prepare('INSERT INTO books (id, account_id) VALUES (?, ?)').bind(book.id, accountId).run();
   } catch (error) {
+    await env.DB.prepare('DELETE FROM books WHERE id=?').bind(book.id).run();
     await env.PRIVATE.delete([`${path}/original`, `${path}/book.json`]);
     throw error;
   }
@@ -316,6 +320,10 @@ async function api(request, env, url) {
   const route = `${request.method} ${url.pathname}`;
   const origin = request.headers.get('Origin');
   if (request.method !== 'GET' && origin && origin !== url.origin) fail(403, 'Invalid origin');
+  if ((route === 'POST /api/login' || route === 'POST /api/register') && env.AUTH_LIMIT) {
+    const key=request.headers.get('CF-Connecting-IP')||'local';
+    if (!(await env.AUTH_LIMIT.limit({key})).success) fail(429,'Too many attempts. Try again in a minute.');
+  }
   if (route === 'POST /api/register') return authenticate(request, db, true);
   if (route === 'POST /api/login') return authenticate(request, db, false);
 
@@ -335,6 +343,9 @@ async function api(request, env, url) {
     JOIN sessions ON account_id = id WHERE token_hash = ? AND expires_at > unixepoch()`)
     .bind(hash).first();
   if (!account) fail(401, 'Sign in required');
+  if ((usesSarvam || route==='POST /api/books') && env.USAGE_LIMIT) {
+    if (!(await env.USAGE_LIMIT.limit({key:String(account.id)})).success)fail(429,'Please wait a minute before trying again.');
+  }
   if (route === 'GET /api/me') return json(profile(account));
   if (url.pathname === '/api/reminders') return reminders(request, env, account.id);
   if (route === 'GET /api/books') return listBooks(env, account.id);
@@ -342,7 +353,7 @@ async function api(request, env, url) {
   if (bookId) return deleteBook(env, account.id, bookId);
 
   if (usesSarvam && !account.sarvam_key) fail(400, 'Save a Sarvam key first');
-  if (study) return learning(request, env, account, sarvam);
+  if (study) return learning(request, env, account, cachedStudy);
   const input = await body(request);
   if (route === 'POST /api/speech') return speech(env, account, input);
   if (route === 'POST /api/translate') return translate(env, account, input);
@@ -356,6 +367,17 @@ async function api(request, env, url) {
   const encrypted = key ? await encryptKey(env.SARVAM_ENCRYPTION_KEY, account.id, key) : null;
   await db.prepare('UPDATE accounts SET sarvam_key = ? WHERE id = ?').bind(encrypted, account.id).run();
   return json({ ok: true, hasKey: Boolean(key) });
+}
+
+async function cachedStudy(env,account,path,payload) {
+  if (path !== 'translate')return sarvam(env,account,path,payload);
+  const digest=await tokenHash(JSON.stringify(payload));
+  const key=`translations/${account.id}/${digest.replaceAll('/','_')}.txt`;
+  const found=await env.PRIVATE.get(key);
+  if(found)return {translated_text:await found.text()};
+  const result=await sarvam(env,account,path,payload);
+  if(typeof result?.translated_text==='string' && result.translated_text.trim())await env.PRIVATE.put(key,result.translated_text);
+  return result;
 }
 
 export default {

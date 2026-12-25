@@ -427,7 +427,7 @@ function importBook() {
   if (!user) return login();
   modal(
     "Import a book",
-    `<p>Your upload and extracted text are private to your account. Text files only, up to 10 MB and 500,000 characters. No scans or protected books.</p><form id="upload"><label>Choose EPUB, PDF, TXT or MD<input type="file" name="file" accept=".epub,.pdf,.txt,.md" required></label><label>Book language<select name="lang">${choices(languages, state.lang)}</select></label><button class="primary">Add to bookshelf</button></form>`,
+    `<p>Your files and extracted text are private. Store up to 20 books, each up to 10 MB, 500,000 characters and 3,000 lessons. No scans or protected books.</p><form id="upload"><label>Choose EPUB, PDF, TXT or MD<input type="file" name="file" accept=".epub,.pdf,.txt,.md" required></label><label>Book language<select name="lang">${choices(languages, state.lang)}</select></label><button class="primary">Add to bookshelf</button></form>`,
   );
 }
 async function loadBooks() {

@@ -3,6 +3,10 @@
   "main": "worker.js",
   "compatibility_date": "2025-09-01",
   "triggers": { "crons": ["*/15 * * * *"] },
+  "ratelimits": [
+    { "name": "AUTH_LIMIT", "namespace_id": "825301", "simple": { "limit": 12, "period": 60 } },
+    { "name": "USAGE_LIMIT", "namespace_id": "825302", "simple": { "limit": 30, "period": 60 } }
+  ],
   "r2_buckets": [{ "binding": "PRIVATE", "bucket_name": "bookworm-private" }],
   "assets": {
     "directory": "./dist",
