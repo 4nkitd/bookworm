@@ -2,7 +2,7 @@
 
 **Read a passage. Hear it in your language. Explain it in your own words.**
 
-[Try Bookworm](https://bookworm.4nkitd.workers.dev/) · [Start with Bhagavad Gita 2.47](https://bookworm.4nkitd.workers.dev/#read/gita/0) · [Run locally](#run-locally)
+[Try Bookworm](https://bookworm.4nkitd.workers.dev/) · [Listen to the full Gita in Hindi](https://bookworm.4nkitd.workers.dev/#gita) · [Start with Bhagavad Gita 2.47](https://bookworm.4nkitd.workers.dev/#read/gita/0) · [Run locally](#run-locally)
 
 ## 1. The idea
 
@@ -16,7 +16,8 @@ Try it with **Bhagavad Gita 2.47**, a verse about action and reward. Read the Sa
 
 The meaning is familiar, but the phrasing may sound closer to someone you know. That moment of recognition is what Bookworm is built around.
 
-- **Start free.** Explore 15 lessons from the Bhagavad Gita, Rigveda and Isha Upanishad. Read in 24 languages or listen in 11, with no account or API key required.
+- **Listen to a complete book.** The free Hindi Bhagavad Gita audiobook covers the meanings of all 700 verses across 18 chapters in about 1 hour 43 minutes. Skip to a chapter, change the speed or return to your saved position. No account or API key required. Bhagavad Gita verse data from [readgita.com](https://readgita.com), adapted with chapter introductions and Sarvam narration under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Try a short lesson.** Explore 15 free lessons from the Bhagavad Gita, Rigveda and Isha Upanishad. Read in 24 languages or listen in 11, with no account or API key required.
 - **Build a habit.** Follow a lesson path, earn XP, keep a streak and opt into reminders that learn when you usually finish a lesson. Night Light gives the reader a warm evening palette.
 - **Bring your own book.** Sign in to import EPUB, text-based PDF, TXT or Markdown files. Bookworm splits the text into lessons and keeps uploads private to your account. Scans and protected books are unsupported.
 
@@ -46,7 +47,7 @@ Consider a reader who listens in Tamil, wants a simpler explanation, and prefers
 
 Sarvam lets us keep that entire interaction under **one provider and one reader-owned API key**. Bulbul reads the passage, Sarvam 105B explains it, Saaras captures the reader's answer, and Prism checks whether it conveys the expected meaning. Dictate lets the reader keep a personal takeaway in their own words.
 
-This also makes the first lesson easy to try. We generated **176 MP3s once**: 11 welcomes and 15 lessons in each of 11 languages. Everyone can play those recordings without spending credits. The PWA caches each recording after playback for offline replay, so the first visit doesn't download the entire audio library.
+We generated **322 free recordings**: 146 Hindi audiobook tracks, 11 welcomes and 15 lessons in each of 11 languages. Everyone can play those recordings without spending credits. The PWA caches recordings as you listen for offline replay, so the first visit doesn't download the entire audio library.
 
 For personal books, alternate voices and interactive AI features, add a key under **Profile → Sarvam & voices**. The Worker encrypts the key before storing it. When you request an AI feature, the Worker sends the relevant text or recording to Sarvam. New requests can consume your credits. Bookworm caches generated translations and narration privately for your account.
 
