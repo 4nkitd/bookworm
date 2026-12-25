@@ -1,0 +1,191 @@
+.ab-book {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.ab-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+  margin: 26px 0;
+}
+.ab-panel,
+.ab-list {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+.ab-panel {
+  text-align: center;
+  padding: clamp(16px, 3vw, 32px);
+}
+.ab-row,
+.ab-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ab-number,
+.ab-book > small a,
+.ab-retry {
+  color: var(--green);
+}
+.ab-book > small a,
+.ab-retry {
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ab-panel select {
+  width: auto;
+  padding: 8px;
+}
+.ab-panel h2 {
+  margin-top: 22px;
+  line-height: 1.5;
+}
+.ab-english {
+  margin: 4px 0 8px;
+}
+.ab-panel input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  cursor: pointer;
+}
+.ab-controls {
+  margin-top: 10px;
+  justify-content: center;
+  gap: 24px;
+}
+.ab-controls .ab-play {
+  width: 64px;
+  height: 64px;
+}
+.ab-controls svg {
+  width: 26px;
+  height: 26px;
+}
+.ab-status:not(:empty) {
+  margin-top: 12px;
+}
+.ab-verses {
+  margin-top: 28px;
+}
+.ab-text {
+  white-space: pre-line;
+  font-size: 1.2rem;
+  line-height: 1.9;
+  color: var(--ink);
+}
+.ab-list {
+  max-height: max(460px, 70svh);
+  overflow: auto;
+  padding: 8px;
+}
+.ab-list h2 {
+  padding: 12px;
+}
+.ab-list button {
+  text-align: left;
+  width: 100%;
+  padding: 14px 12px;
+  border-radius: 14px;
+  gap: 12px;
+  line-height: 1.5;
+}
+.ab-list button > span:first-child {
+  flex: none;
+  min-width: 2ch;
+  color: var(--muted);
+}
+.ab-list button > small {
+  margin-left: auto;
+  flex: none;
+}
+.ab-list button small {
+  font-weight: 450;
+}
+.ab-list [aria-current],
+.ab-list button:hover,
+.ab-controls button:enabled:not(.ab-play):hover {
+  background: var(--sage);
+  color: var(--green);
+}
+@media (max-width: 800px) {
+  .ab-content {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 18px 0;
+  }
+  .ab-list {
+    max-height: none;
+  }
+}
+.ab-banner {
+  display: flex;
+  width: 100%;
+  border-radius: 18px;
+  background: var(--sage);
+  padding: 18px 24px;
+  gap: 16px;
+  margin: 20px 0;
+  line-height: 1.5;
+}
+.ab-banner .ab-symbol {
+  border-radius: 50%;
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+}
+.ab-banner span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--green);
+  margin-left: auto;
+  font-weight: 700;
+}
+.ab-banner span:last-child svg {
+  width: 16px;
+  fill: currentColor;
+}
+.ab-banner small {
+  font-weight: 450;
+}
+.intro a[href="#gita"] {
+  display: flex;
+  width: fit-content;
+  min-height: 44px;
+}
+@media (max-width: 640px) {
+  .ab-banner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 12px;
+    padding: 15px;
+  }
+  .ab-banner .ab-symbol {
+    width: 37px;
+    height: 37px;
+  }
+  .ab-banner span:last-child {
+    grid-column: 2;
+    margin: 0;
+    font-size: 14px;
+  }
+}
+.ab-jump {
+  display: none;
+}
+@media (max-width: 800px) {
+  .ab-jump {
+    display: inline-flex;
+    min-height: 44px;
+    color: var(--green);
+  }
+}

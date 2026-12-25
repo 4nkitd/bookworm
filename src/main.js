@@ -4,6 +4,7 @@ import { mountReminders } from "./reminders.js";
 import { mountAnswer, mountLearning } from "./learning.js";
 import { readProgress, progressSync } from "./progress.js";
 import { mountGoogle } from "./google.js";
+import { mountAudiobook } from "./audiobook.js";
 import { mountPicker } from "./language-picker.js";
 import { englishNames, bcp47 } from "../languages.js";
 import {
@@ -158,7 +159,7 @@ function header() {
 function welcome() {
   return `<header><div class="wrap line">${logo}${btn("login", "Sign in →", "", "")}</div></header><div class="welcome"><div class="scene">${landscape}<img src="/worm.svg" class="mascot" alt=""></div><div class="intro"><h1>What language feels like home?</h1><p>Pick your first reading language. Switch or compare as you go.</p>
  <div id="welcome-languages"></div><div id="welcome-audio"></div>
- ${btn("begin", "Try a one-minute lesson", "BookOpen")}<small>Bhagavad Gita · No sign-in needed</small>${btn("skip", "Explore the bookshelf →", "", "")}</div></div>`;
+  ${btn("begin", "Try a one-minute lesson", "BookOpen")}<small>Bhagavad Gita · No sign-in needed</small>${link("gita", "Full Gita audiobook · Hindi", "Headphones", "quiet")}${btn("skip", "Explore the bookshelf →", "", "")}</div></div>`;
 }
 function welcomeAudio() {
   const target = $("#welcome-audio");
@@ -199,6 +200,7 @@ function home() {
      return `<div><small>${v}</small><span class="dot ${done ? "done" : ""} ${i === day ? "today" : ""}">${done ? icon("Check") : ""}</span></div>`;
    })
    .join("")}</div></div>
+ ${audiobookCard()}
  <div class="line section"><h2>On your shelf</h2>${link("shelf", "View all →", "", "")}</div>
  <div class="mini">${[b, ...all().filter((x) => x !== b)]
    .slice(0, 3)
@@ -208,10 +210,15 @@ function home() {
    )
    .join("")}</div>`;
 }
+function audiobookCard() {
+  const chapter = state.gita?.chapter;
+  return `<a href="#gita" class="ab-banner"><span class="ab-symbol">${icon("Headphones")}</span><span><strong>Bhagavad Gita · Hindi audiobook</strong><small>18 chapters · 700 verses · Free to listen</small></span><span>${chapter ? `Resume chapter ${chapter}` : "Listen now"} ${icon("Play")}</span></a>`;
+}
 function shelf() {
   const list =
     filter === "Curated" ? curated : filter === "My uploads" ? uploads : all();
   return `<div class="line"><h1>Bookshelf</h1>${btn("import", "Import", "Plus")}</div><div class="tabs">${["All books", "Curated", "My uploads"].map((t) => btn("filter:" + t, t, "", filter === t ? "selected" : "")).join("")}${symbol("search", "Search books", "Search")}</div><input id="search" type="search" aria-label="Find a book or author" placeholder="Find a book or author" hidden>
+ ${filter === "My uploads" ? "" : audiobookCard()}
  <div class="grid">${list.map((b) => `<a data-title="${esc(b.title)}" data-subtitle="${esc(b.subtitle)}" href="#${path(b)}">${cover(b)}${bar(percent(b))}<small>${percent(b)}% · ${uploads.includes(b) ? "Private" : "Curated"}</small></a>`).join("")}</div><p id="empty" role="status" ${list.length ? "hidden" : ""}>${list.length ? "No matching books." : user ? "No uploads yet. Import your first book below." : "Sign in to see your uploads."}</p>
  <button data-act="import" class="import row"><span>${icon("CloudUpload")}</span><div><h3>Bring your own book</h3><small>EPUB, text PDF, TXT or Markdown</small></div><span class="row">${icon("LockKeyhole")} Private</span></button>`;
 }
@@ -233,7 +240,7 @@ function journey() {
     total > size
       ? `<div class="line pages">${page ? link(path(b) + "/" + (page - 1), "Earlier", "ChevronLeft", "quiet") : "<span></span>"}<small>${first + 1}–${end} of ${total}</small>${end < total ? link(path(b) + "/" + (page + 1), "Later", "ChevronRight", "quiet") : "<span></span>"}</div>`
       : "";
-  return `<div class="line"><h1>Your journey</h1>${btn("switch", "Switch book", "LibraryBig", "outline")}</div><div class="journey"><div class="summary">${cover(b)}<div><h2>${esc(b.title)}</h2><p>${esc(b.subtitle)}</p>${bar(percent(b))}<small>${count(b)} of ${b.lessons.length} lessons complete</small>${big && n > 0 ? `<div>${link(lessonUrl(b, n), `Continue at lesson ${n + 1}`, "BookOpen")}</div>` : ""}${uploads.includes(b) ? btn("remove", "Delete book", "Trash2", "quiet") : ""}</div></div>
+  return `<div class="line"><h1>Your journey</h1>${btn("switch", "Switch book", "LibraryBig", "outline")}</div>${b.id === "gita" ? audiobookCard() : ""}<div class="journey"><div class="summary">${cover(b)}<div><h2>${esc(b.title)}</h2><p>${esc(b.subtitle)}</p>${bar(percent(b))}<small>${count(b)} of ${b.lessons.length} lessons complete</small>${big && n > 0 ? `<div>${link(lessonUrl(b, n), `Continue at lesson ${n + 1}`, "BookOpen")}</div>` : ""}${uploads.includes(b) ? btn("remove", "Delete book", "Trash2", "quiet") : ""}</div></div>
  <div class="trail ${big ? "long" : ""}">${landscape}${pages}<div class="nodes">${b.lessons
    .slice(first, end)
    .map((l, offset) => {
@@ -286,7 +293,10 @@ function narrators() {
     .map(control)
     .join("")}</details>`;
 }
+let closeAudiobook;
 function render() {
+  closeAudiobook?.();
+  closeAudiobook = undefined;
   if (noteTimer) save();
   stopAudio();
   dialog.close();
@@ -295,6 +305,21 @@ function render() {
   const [page, id, num] = location.hash.slice(1).split("/");
   rate = 1;
   route = page || (!state.welcomed && !user ? "welcome" : "home");
+  if (route === "gita") {
+    app.innerHTML = header() + "<main></main>";
+    const owner = state;
+    closeAudiobook = mountAudiobook($("main"), {
+      progress: state.gita,
+      saveProgress(progress) {
+        if (owner !== state) return;
+        state.gita = progress;
+        state.welcomed = true;
+        save();
+      },
+    });
+    window.scrollTo(0, 0);
+    return;
+  }
   const requested = id ? decodeURIComponentSafe(id) : state.last?.book;
   current = find(requested);
   if (
@@ -713,11 +738,15 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "search") {
     const cards = [...document.querySelectorAll("[data-title]")];
     const query = e.target.value.trim().normalize().toLowerCase();
+    const audiobook = $(".ab-banner");
+    if (audiobook)
+      audiobook.hidden = !audiobook.textContent.toLowerCase().includes(query);
     for (const card of cards)
       card.hidden = ![card.dataset.title, card.dataset.subtitle].some((text) =>
         text.normalize().toLowerCase().includes(query),
       );
-    $("#empty").hidden = cards.some((c) => !c.hidden);
+    $("#empty").hidden =
+      cards.some((c) => !c.hidden) || !!(audiobook && !audiobook.hidden);
   }
 });
 async function act(button) {

@@ -26,9 +26,11 @@ test("two tabs preserve independently edited preferences, bookmarks, and reflect
   await a(structuredClone(left));
   await b(structuredClone(right));
   left.lang = "hr";
+  left.gita = {chapter: 4, seconds: 65.25};
   await a(left);
   expect(owner.state).toMatchObject({
     lang: "hr",
+    gita: {chapter: 4, seconds: 65.25},
     theme: "night",
     voices: { en: "aditi_en_stories" },
     notes: { "gita:0": "Review" },

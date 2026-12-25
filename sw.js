@@ -22,7 +22,7 @@ self.addEventListener("fetch", (e) => {
   if (
     e.request.method === "GET" &&
     url.origin === location.origin &&
-    path.startsWith("/intro/") &&
+    (path.startsWith("/intro/") || path.startsWith("/gita/")) &&
     path.endsWith(".mp3") &&
     !e.request.headers.has("range")
   ) {

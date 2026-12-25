@@ -16,6 +16,14 @@ export function readProgress(value) {
   };
   if (typeof raw.last?.book === "string" && Number.isInteger(raw.last.index))
     result.last = raw.last;
+  if (
+    Number.isInteger(raw.gita?.chapter) &&
+    raw.gita.chapter >= 1 &&
+    raw.gita.chapter <= 18 &&
+    Number.isFinite(raw.gita.seconds) &&
+    raw.gita.seconds >= 0
+  )
+    result.gita = { chapter: raw.gita.chapter, seconds: raw.gita.seconds };
   for (const k of sets)
     result[k] = [
       ...new Set(
@@ -33,7 +41,7 @@ export function readProgress(value) {
 
 export function mergeProgress(previous, local, remote) {
   const merged = readProgress(remote);
-  for (const k of ["lang", "theme", "welcomed", "last"]) {
+  for (const k of ["lang", "theme", "welcomed", "last", "gita"]) {
     if (JSON.stringify(previous[k]) !== JSON.stringify(local[k]))
       merged[k] = local[k];
   }
