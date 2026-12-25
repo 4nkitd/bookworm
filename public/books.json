@@ -12,6 +12,10 @@
         "en": "Your part is to act. You have no claim on the outcome. Don’t work just for the reward, and don’t grow fond of doing nothing.",
         "hr": "तेरा हक करम करण पै सै। फल पै दावा मत कर। खाली फल खातर काम मत कर अर काम तै जी भी मत चुरा।",
         "question": "What does Krishna advise when the reward is uncertain?",
+        "quiz": {
+          "hi": {"question": "फल मिलना तय न हो तो कृष्ण क्या सलाह देते हैं?", "choices": ["भरोसा मिलने तक रुको", "फल की माँग किए बिना काम करो", "काम किसी और पर छोड़ दो"]},
+          "hr": {"question": "फल मिलण का बेरा ना हो तो कृष्ण के सलाह देवैं सैं?", "choices": ["पक्की बात होण तक रुक", "फल माँगे बिना काम कर", "काम किसे और पै छोड़ दे"]}
+        },
         "choices": ["Wait for a guarantee", "Do the work without demanding a reward", "Leave the work to someone else"],
         "answer": 1
       },
@@ -23,6 +27,10 @@
         "en": "Arjuna, through your senses you feel heat and cold, pleasure and pain. They come and go. Bear them patiently.",
         "hr": "अर्जुन, इंद्रियां तै गर्मी-सर्दी अर सुख-दुख का पता लागै सै। ये आवैं अर जावैं सैं। इन्नै धीरज धर कै सह ले।",
         "question": "Why does Krishna urge patience with these sensations?",
+        "quiz": {
+          "hi": {"question": "कृष्ण गर्मी-सर्दी और सुख-दुख को धीरज से सहने को क्यों कहते हैं?", "choices": ["ये बीत जाते हैं", "इनका पहले से अंदाज़ा लगाया जा सकता है", "ये सब सुख देते हैं"]},
+          "hr": {"question": "कृष्ण गर्मी-सर्दी अर सुख-दुख नै धीरज धर कै सहण की क्यूँ कहैं सैं?", "choices": ["ये बीत जावैं सैं", "इनका पहलां ए अंदाज़ा लाग सकै सै", "ये सारे सुख देवैं सैं"]}
+        },
         "choices": ["They pass", "They can be predicted", "They are all pleasant"],
         "answer": 0
       },
@@ -34,6 +42,10 @@
         "en": "As a person takes off worn clothes and puts on fresh ones, the self leaves worn bodies and enters new ones.",
         "hr": "ज्यूँ माणस पुराणे लत्ते उतार कै नए पहर ले सै, न्यूँ ए आत्मा पुराणे शरीर छोड़ कै नए शरीर धारण कर ले सै।",
         "question": "What do the worn clothes represent?",
+        "quiz": {
+          "hi": {"question": "पुराने कपड़ों की तुलना किससे की गई है?", "choices": ["पुरानी यादों से", "पहले की ज़िम्मेदारियों से", "उन शरीरों से जिन्हें आत्मा छोड़ देती है"]},
+          "hr": {"question": "पुराणे लत्त्यां की तुलना किस तै करी सै?", "choices": ["पुराणी यादां तै", "पहलां की ज़िम्मेदारियां तै", "उन शरीरां तै जिननै आत्मा छोड़ दे सै"]}
+        },
         "choices": ["Old memories", "Past duties", "Bodies the self leaves behind"],
         "answer": 2
       },
@@ -45,6 +57,10 @@
         "en": "Arjuna, act from a steady place and let go of attachment. Keeping your balance in success and failure is called yoga.",
         "hr": "अर्जुन, मोह छोड़ कै मन थिर राख अर काम कर। काम बणै या बिगड़ै, मन नै एक सा राखण का नाम योग सै।",
         "question": "Which quality does this verse call yoga?",
+        "quiz": {
+          "hi": {"question": "इस श्लोक में किस गुण को योग कहा गया है?", "choices": ["नतीजा जो भी हो, मन स्थिर रखना", "जल्दी फ़ैसले लेना", "यकीन रखना कि सफलता तय है"]},
+          "hr": {"question": "इस श्लोक म्हं किस गुण नै योग कह्या सै?", "choices": ["काम बणै या बिगड़ै, मन थिर राखणा", "झट फ़ैसले लेणा", "भरोसा राखणा के काम ज़रूर बणैगा"]}
+        },
         "choices": ["Steadiness whatever the outcome", "Speed in making decisions", "Confidence that success is certain"],
         "answer": 0
       },
@@ -56,6 +72,10 @@
         "en": "A person who acts with discernment can go beyond both merit and wrongdoing in this life. So practice yoga. Yoga is skill in action.",
         "hr": "जो समझ-बूझ तै काम करै सै, वो इसी जनम म्हं पुण्य अर पाप दोनूं के बंधन तै छूट जावै सै। इस तै योग साध। योग काम करण का हुनर सै।",
         "question": "How does the last line describe yoga?",
+        "quiz": {
+          "hi": {"question": "आखिरी पंक्ति के अनुसार योग क्या है?", "choices": ["अच्छे कर्मों का फल", "काम करने की कुशलता", "ज़िम्मेदारियों से छुट्टी"]},
+          "hr": {"question": "आखरी पंक्ति म्हं किसनै योग कह्या सै?", "choices": ["भले करमां का फल", "काम करण का हुनर", "ज़िम्मेदारियां तै छुट्टी"]}
+        },
         "choices": ["A reward for good deeds", "Skill in action", "A break from duties"],
         "answer": 1
       }
@@ -74,6 +94,10 @@
         "en": "I praise Agni, the divine priest of the sacrifice. He calls the gods to the rite and gives the richest gifts.",
         "hr": "मैं अग्नि देव की बड़ाई करूँ सूँ। वे यज्ञ के पुरोहित सैं, देवतां नै बुलावैं सैं अर कीमती धन देवैं सैं।",
         "question": "What role does Agni play in the rite?",
+        "quiz": {
+          "hi": {"question": "यज्ञ में अग्नि देव की क्या भूमिका है?", "choices": ["अतिथि बनकर आए राजा", "देवताओं को बुलाने वाले पुरोहित", "समुद्र से आए दूत"]},
+          "hr": {"question": "यज्ञ म्हं अग्नि देव किस रूप म्हं सैं?", "choices": ["पाहुणे बण कै आए राजा", "देवतां नै बुलाण आले पुरोहित", "समंदर तै आए दूत"]}
+        },
         "choices": ["A visiting king", "A priest who calls the gods", "A messenger from the sea"],
         "answer": 1
       },
@@ -85,6 +109,10 @@
         "en": "Agni, let us approach you as easily as a son approaches his father. Stay by our side for our well-being.",
         "hr": "अग्नि देव, ज्यूँ बेटा अपणे बापू धोरै बेझिझक जावै सै, न्यूँ ए हम थारे धोरै आ सकां। म्हारी भलाई खातर म्हारा साथ द्यो।",
         "question": "Which relationship illustrates closeness to Agni?",
+        "quiz": {
+          "hi": {"question": "अग्नि देव से निकटता समझाने के लिए किस रिश्ते का उदाहरण दिया है?", "choices": ["दो पड़ोसियों का", "गुरु और शिष्य का", "पिता और बेटे का"]},
+          "hr": {"question": "अग्नि देव तै अपनापा दिखाण खातर किस रिश्ते की मिसाल दी सै?", "choices": ["दो पड़ोसियां की", "गुरु अर चेले की", "बापू अर बेटे की"]}
+        },
         "choices": ["Two neighbors", "A teacher and a pupil", "A father and a son"],
         "answer": 2
       },
@@ -96,6 +124,10 @@
         "en": "We meditate on the glorious light of the god Savitr. May he inspire our thoughts.",
         "hr": "हम सविता देव के पूजण जोग तेज का ध्यान धरां। वे म्हारी बुद्धि नै सही राह दिखावैं।",
         "question": "What does the prayer ask Savitr to inspire?",
+        "quiz": {
+          "hi": {"question": "सविता देव से किसे प्रेरणा देने की प्रार्थना की गई है?", "choices": ["हमारी बुद्धि को", "सिर्फ़ हमारे गीतों को", "हमारी यात्राओं को"]},
+          "hr": {"question": "सविता देव तै किसनै सही राह दिखाण की अरदास करी सै?", "choices": ["म्हारी बुद्धि नै", "खाली म्हारे गीतां नै", "म्हारी यात्रां नै"]}
+        },
         "choices": ["Our thoughts", "Our songs alone", "Our journeys"],
         "answer": 0
       },
@@ -107,6 +139,10 @@
         "en": "Walk together, speak together, and come to a shared understanding, as the gods of old agreed when taking their share of the offering.",
         "hr": "साथ चालो, मिल कै बोलो अर एक दूसरे के मन की बात समझो। पहलां के देवता भी राजी हो कै यज्ञ म्हं अपणा हिस्सा लेवैं थे।",
         "question": "Along with walking and speaking together, what does the hymn urge?",
+        "quiz": {
+          "hi": {"question": "साथ चलने और बोलने के अलावा मंत्र में और क्या करने को कहा है?", "choices": ["नेता चुनने को", "एक-दूसरे की बात समझकर सहमत होने को", "बारी-बारी से चुप रहने को"]},
+          "hr": {"question": "साथ चालण अर बोलण के सिवा मंत्र म्हं और के करण नै कह्या सै?", "choices": ["नेता चुनण नै", "एक दूसरे की बात समझ कै राजी होण नै", "बारी-बारी तै चुप रहण नै"]}
+        },
         "choices": ["Choosing a leader", "Reaching a shared understanding", "Taking turns in silence"],
         "answer": 1
       },
@@ -118,6 +154,10 @@
         "en": "May you share a purpose. May your hearts and minds agree so that you can live well together.",
         "hr": "थारा मकसद एक होवै। थारे दिल अर मन मिलैं, जिस तै थम सारे मिलजुल कै सुख तै रह सको।",
         "question": "What is the hoped-for result of a shared purpose?",
+        "quiz": {
+          "hi": {"question": "सबका उद्देश्य एक होने से क्या उम्मीद है?", "choices": ["हम मुकाबला जीतें", "हमें और ज़मीन मिले", "हम मिलकर सुख से रहें"]},
+          "hr": {"question": "सबका मकसद एक होण तै के आस सै?", "choices": ["हम मुकाबला जीतां", "हमनै और ज़मीन मिलै", "हम मिलजुल कै सुख तै रहां"]}
+        },
         "choices": ["Winning a contest", "Gaining more land", "Living well together"],
         "answer": 2
       }
@@ -136,6 +176,10 @@
         "en": "See the divine in everything that moves in this world. Let go of possessiveness and enjoy what you have. Don’t covet anyone’s wealth.",
         "hr": "इस जग म्हं जो कुछ सै, सब म्हं ईश्वर नै देख। मोह छोड़ कै जो मिल्या सै उसका आनंद ले। किसे के धन का लालच मत कर।",
         "question": "Which desire does the verse warn against?",
+        "quiz": {
+          "hi": {"question": "मंत्र में किस चाह से बचने को कहा है?", "choices": ["दूसरे का धन पाने की चाह", "दुनिया को समझने की चाह", "जो मिला है उसका आनंद लेने की चाह"]},
+          "hr": {"question": "मंत्र म्हं किस चाह तै बचण नै कह्या सै?", "choices": ["किसे और का धन पाण की चाह", "दुनिया नै समझण की चाह", "जो मिल्या सै उसका आनंद लेण की चाह"]}
+        },
         "choices": ["Wanting someone else’s wealth", "Wanting to understand the world", "Wanting to enjoy what you have"],
         "answer": 0
       },
@@ -147,6 +191,10 @@
         "en": "Wish to live a hundred years here, carrying out your duties. For you, this is the way to keep action from binding you.",
         "hr": "अपणे करम करदे होए सौ बरस जीण की चाह राख। तेरे खातर यो ए रस्ता सै जिस तै करम तन्नै बाँधैं कोनी।",
         "question": "How does the verse imagine a long life?",
+        "quiz": {
+          "hi": {"question": "मंत्र के अनुसार लंबी उम्र कैसे बितानी चाहिए?", "choices": ["किसी के राह दिखाने का इंतज़ार करते हुए", "हर काम से बचते हुए", "अपने कर्तव्य निभाते हुए"]},
+          "hr": {"question": "मंत्र के हिसाब तै लम्बी उमर क्यूकर बिताणी चाहिए?", "choices": ["किसे के राह दिखाण की बाट देखदे होए", "हर काम तै बचदे होए", "अपणे फ़र्ज़ निभांदे होए"]}
+        },
         "choices": ["Spent waiting for guidance", "Spent avoiding all activity", "Spent carrying out duties"],
         "answer": 2
       },
@@ -158,6 +206,10 @@
         "en": "It moves and it is still. It is far away and close at hand. It is inside everything and outside everything too.",
         "hr": "वो चालै भी सै अर थिर भी सै। वो दूर भी सै अर धोरै भी। वो सबके भीतर भी सै अर सबके बाहर भी।",
         "question": "Which pair completes the verse’s description?",
+        "quiz": {
+          "hi": {"question": "मंत्र के अंत में कौन-सी जोड़ी आती है?", "choices": ["बीता कल और आने वाला कल", "सबके भीतर और बाहर", "रोशनी और छाया"]},
+          "hr": {"question": "मंत्र के आखिर म्हं कुण सी जोड़ी आवै सै?", "choices": ["बीत्या काल अर आण आला काल", "सबके भीतर अर बाहर", "उजाला अर छाया"]}
+        },
         "choices": ["Yesterday and tomorrow", "Inside and outside everything", "Light and shadow"],
         "answer": 1
       },
@@ -169,6 +221,10 @@
         "en": "Someone who sees all beings in the self and the self in all beings no longer turns away from anyone in disgust.",
         "hr": "जो सारे जीवां नै अपणे भीतर अर खुद नै सारे जीवां म्हं देखै सै, वो फेर किसे तै नफरत कोनी करै।",
         "question": "What fades when someone sees the self in all beings?",
+        "quiz": {
+          "hi": {"question": "सब प्राणियों में खुद को देखने से क्या मिट जाता है?", "choices": ["दूसरों से घृणा", "दूसरों के जीवन में दिलचस्पी", "अपने होने का बोध"]},
+          "hr": {"question": "सारे जीवां म्हं खुद नै देखण तै के मिट जावै सै?", "choices": ["दूसरां तै नफरत", "दूसरां की ज़िंदगी म्हं दिलचस्पी", "अपणे होण का एहसास"]}
+        },
         "choices": ["Aversion to others", "Interest in other lives", "Awareness of the self"],
         "answer": 0
       },
@@ -180,6 +236,10 @@
         "en": "When someone understands that all beings are the very same self and sees this oneness, what room is left for confusion or grief?",
         "hr": "जिसनै समझ आ गी के सारे जीव एक ए आत्मा के रूप सैं, उसनै यो एकपणा दिखै तो फेर के भरम अर के दुख?",
         "question": "Which two experiences does the verse question in light of oneness?",
+        "quiz": {
+          "hi": {"question": "सबको एक जान लेने पर किन दो भावों की जगह नहीं रहती?", "choices": ["आशा और खुशी", "भूख और प्यास", "भ्रम और शोक"]},
+          "hr": {"question": "एकपणा दिखण पै कुण सी दो चीज़ां की जगह कोनी रहै?", "choices": ["आस अर खुशी", "भूख अर प्यास", "भरम अर दुख"]}
+        },
         "choices": ["Hope and joy", "Hunger and thirst", "Confusion and grief"],
         "answer": 2
       }
