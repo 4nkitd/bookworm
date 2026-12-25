@@ -61,8 +61,11 @@ export async function mountReminders(element) {
     unavailable = 'Allow notifications in your browser settings, then reload.';
   } else {
     try {
-      const registration = await navigator.serviceWorker.getRegistration();
-      if (!registration?.active) throw new Error();
+      let timeout;
+      const registration = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_, reject) => { timeout = setTimeout(reject, 10000); })
+      ]).finally(() => clearTimeout(timeout));
       manager = registration.pushManager;
       subscription = await manager.getSubscription();
       if (subscription && settings.device) {

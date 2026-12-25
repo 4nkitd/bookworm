@@ -20,10 +20,12 @@ self.addEventListener('notificationclick', event => {
   event.waitUntil((async () => {
     const url = new URL('/#resume', self.location.origin).href;
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const app = windows.find(client => new URL(client.url).pathname === '/');
+    const app = windows.find(client => client.navigate && ['/', '/index.html'].includes(new URL(client.url).pathname));
     if (app) {
-      const target = await app.navigate(url).catch(() => null);
-      if (target) return target.focus();
+      try {
+        const target = await app.navigate(url);
+        if (target) return await target.focus();
+      } catch {}
     }
     return self.clients.openWindow(url);
   })());

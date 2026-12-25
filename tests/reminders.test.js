@@ -1,5 +1,6 @@
 import { test, expect } from 'bun:test';
 import { Database } from 'bun:sqlite';
+import { runInNewContext } from 'node:vm';
 import { reminders, scheduled } from '../reminders.js';
 
 async function pair() {
@@ -70,8 +71,77 @@ test('reading push: local timing, opt-in, daily claims, completed days, cleanup'
     await tick('03T18:30');
     expect(sent).toHaveLength(2);
     expect((await (await api('GET', undefined, 2)).json()).enabled).toBe(false);
+    await api('PUT', { ...data, zone: 'America/New_York', start: 1, end: 3 }, 2);
+    db.query('UPDATE accounts SET progress = ? WHERE id = 2').run(JSON.stringify({
+      activity: [{ day: '2026-10-31', hour: 1 }]
+    }));
+    for (const time of ['04:45', '05:00', '06:00', '08:00']) {
+      await scheduled({ scheduledTime: Date.parse(`2026-11-01T${time}:00Z`) }, env);
+      expect(sent).toHaveLength(time === '04:45' ? 2 : 3);
+    }
   } finally {
     globalThis.fetch = original;
     db.close();
   }
+});
+
+async function workerHandlers(self, context = {}) {
+  const handlers = {};
+  self.addEventListener = (name, handler) => { handlers[name] = handler; };
+  const source = await Bun.file(new URL('../sw.js', import.meta.url)).text();
+  const push = await Bun.file(new URL('../public/push.js', import.meta.url)).text();
+  runInNewContext(source, { self, URL, importScripts: () => runInNewContext(push, { self, URL }), ...context });
+  return handlers;
+}
+
+test('activation claims the first tab and serves offline reader URLs from the current cache', async () => {
+  const origin = 'http://127.0.0.1:8787';
+  const actions = [];
+  const handlers = await workerHandlers({ clients: { claim: () => actions.push('claim') } }, {
+    version: 'bookworm-new', files: ['/', '/books.json'], location: { origin },
+    caches: {
+      keys: async () => ['bookworm-old', 'bookworm-new', 'other'],
+      delete: key => actions.push(key),
+      open: async key => ({ match: path => key + path })
+    }
+  });
+  await handlers.activate({ waitUntil: promise => promise });
+  expect(actions).toEqual(['bookworm-old', 'claim']);
+  const request = (url, method = 'GET') => {
+    let response;
+    handlers.fetch({ request: { url: new URL(url, origin).href, method }, respondWith: p => { response = p; } });
+    return response;
+  };
+  expect(await request('/index.html#resume')).toBe('bookworm-new/');
+  expect(await request('/books.json?v=1')).toBe('bookworm-new/books.json');
+  expect(request('/api/me')).toBeUndefined();
+  expect(request('/', 'POST')).toBeUndefined();
+  expect(request('https://example.org/')).toBeUndefined();
+});
+
+test('reminder notifications localize text and resume in an existing or new window', async () => {
+  const origin = 'http://127.0.0.1:8787';
+  const windows = [];
+  const actions = [];
+  const handlers = await workerHandlers({
+    location: { origin },
+    registration: { showNotification: async (_, options) => actions.push(options.body) },
+    clients: { matchAll: async () => windows, openWindow: url => actions.push('open ' + url) }
+  });
+  let pending;
+  const waitUntil = promise => { pending = promise; };
+  handlers.push({ waitUntil, data: { json: () => ({ lang: 'hi', resume: true, variant: 0 }) } });
+  await pending;
+  expect(actions.pop()).toContain('जहाँ');
+  const click = () => {
+    handlers.notificationclick({ waitUntil, notification: { tag: 'reading-reminder', close() {} } });
+    return pending;
+  };
+  windows.push({ url: origin + '/' });
+  await click();
+  windows[0] = { url: origin + '/index.html', navigate: async url => ({ focus: () => actions.push('focus ' + url) }) };
+  await click();
+  windows[0].navigate = async () => { throw new Error('closed'); };
+  await click();
+  expect(actions).toEqual([`open ${origin}/#resume`, `focus ${origin}/#resume`, `open ${origin}/#resume`]);
 });
