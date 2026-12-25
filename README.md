@@ -1,6 +1,6 @@
 # Bookworm
 
-[Open Bookworm](https://bookworm.4nkitd.workers.dev/) · [Browser tests](TESTING.md) · [Learning APIs](LEARNING.md)
+[Open Bookworm](https://bookworm.4nkitd.workers.dev/) · [Issue catalog](QA.md) · [Browser tests](TESTING.md) · [Learning APIs](LEARNING.md)
 
 Start with a one-minute lesson from the Bhagavad Gita, Rigveda or Isha Upanishad. Compare Hindi, English and Haryanvi, save a reflection and complete a quiz. Registration is optional for the curated text. Import EPUB, text PDF, Markdown or TXT with an account. Private books load on demand.
 
@@ -12,4 +12,4 @@ Guest lessons and progress work locally. New accounts inherit guest progress. Ex
 
 See [backend configuration](BACKEND.md) for the required encryption secret, local Worker checks and production D1/R2 provisioning. [Reminders](REMINDERS.md) covers Web Push credentials, device limitations and tests. Use a production VAPID contact and independent production secrets. Build before `wrangler deploy`. Keep all credentials outside `public/` and `dist/`.
 
-Offline caching covers the shell and curated reading material. Signed-in accounts need connectivity for account access and sync. Private uploads and generated content stay account-scoped. R2 caches translations and narration separately; remove expired objects using lifecycle rules on `translations/` and `speech/`. Deleting an original or removing a key does not purge those caches. The profile snapshot includes the 30 most recent translations. Concurrent profile edits are last-write-wins.
+Offline caching covers the shell and curated reading material. Signed-in accounts need connectivity for account access and sync. Private uploads and generated content stay account-scoped. R2 caches translations and narration separately; remove expired objects using lifecycle rules on `translations/` and `speech/`. Deleting an original or removing a key does not purge those caches. The profile snapshot includes the 30 most recent translations. Independent profile edits merge on conflict. Changes to the same field are last-write-wins.

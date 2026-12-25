@@ -1,5 +1,21 @@
 # Browser smoke test
 
+## Repeat the review
+
+Build with `npm run build` and initialize the local server as described below. After changing the D1 binding, run `npm run local` again. The review uses Node 22 for Wrangler and Miniflare, Bun for unit tests and Playwright for browser workflows.
+
+```sh
+bun test tests
+node --test worker.test.mjs google.test.mjs
+python tests/browser.py
+python tests/review.py
+python tests/imports.py
+python tests/reader.py
+python tests/google.py
+```
+
+`review.py` exercises guest recovery, routing, preferences, localization, install events and pagination. `imports.py` and `reader.py` serve the local `dist/` files through Playwright and use fixture APIs. `google.py` replaces Google Identity Services and the callback API locally. `google.test.mjs` verifies the Worker against a test signing key. None require third-party credentials.
+
 Run from the project root with Python 3.10+, Node 22.16+, Bun and a **local** Wrangler instance. The script accepts only a port on `127.0.0.1`. Use local D1 and R2 bindings; never use remote bindings or a proxy to production.
 
 ## Setup
