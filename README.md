@@ -1,15 +1,111 @@
 # Bookworm
 
-[Open Bookworm](https://bookworm.4nkitd.workers.dev/) · [Issue catalog](QA.md) · [Browser tests](TESTING.md) · [Learning APIs](LEARNING.md)
+**Read a passage. Hear it in your language. Explain it in your own words.**
 
-Start with a one-minute lesson from the Bhagavad Gita, Rigveda or Isha Upanishad. Compare passages, save a reflection and complete a quiz. The introductory library includes all 23 Sarvam Translate languages plus Haryanvi. Welcome audio and all 15 starter passages are available in 11 Bulbul languages without an account or key. Previously played starter recordings can be replayed offline while cached. Import EPUB, text PDF, Markdown or TXT with an account. Private books load on demand.
+[Try Bookworm](https://bookworm.4nkitd.workers.dev/) · [Start with Bhagavad Gita 2.47](https://bookworm.4nkitd.workers.dev/#read/gita/0) · [Run locally](#run-locally)
 
-The production Worker uses D1, private R2, rate limits and a 15-minute reminder schedule. Deploy from the repository root with `bun run build` followed by `bun x wrangler deploy --keep-vars` after tests. Pushing to GitHub alone does not deploy. For an independent installation, create separate resources and replace the D1 ID and R2 bucket before running remote migrations.
+## 1. The idea
 
-Install Node 22.16 or later and Bun. Run `bun install --frozen-lockfile`, then `npm run dev` (`npm.cmd run dev` in Windows PowerShell). This builds the PWA, applies both local D1 schemas and serves the Worker at http://127.0.0.1:8787. Run `npm run build` after frontend changes. Close all open Bookworm tabs and reopen to activate an updated service worker.
+What changes when you hear the same thought in the language you speak at home? Bookworm turns books into short, daily lessons you can read or listen to on a phone or desktop. Switch languages without losing your place, compare meanings, then answer a question or save a reflection.
 
-Guest lessons and progress work locally. New accounts inherit guest progress. Existing accounts load their own saved progress. Use Profile → Sarvam & voices for an encrypted API key and alternate narrators. Custom voices and private narration require Sarvam credits. The build assembles `public/books.json` and `public/intro/` into the catalog, checking that every starter narration exists. See `public/sources.txt` for attribution and review status. The expanded language selection applies to reading, translation and narration. Quiz questions are Hindi, Haryanvi or English, and voice input remains Hindi and English.
+Try it with **Bhagavad Gita 2.47**, a verse about action and reward. Read the Sanskrit, listen to the [Hindi narration](https://bookworm.4nkitd.workers.dev/intro/gita-0-hi.mp3), then compare these two lines from the lesson:
 
-See [backend configuration](BACKEND.md) for the required encryption secret, local Worker checks and production D1/R2 provisioning. [Reminders](REMINDERS.md) covers Web Push credentials, device limitations and tests. Use a production VAPID contact and independent production secrets. Build before `wrangler deploy`. Keep all credentials outside `public/` and `dist/`.
+| Hindi | Haryanvi |
+| --- | --- |
+| तुम्हारा अधिकार कर्म करने पर है। फल पर दावा मत करो। | तेरा हक करम करण पै सै। फल पै दावा मत कर। |
 
-Offline caching covers the shell and curated reading material. Signed-in accounts need connectivity for account access and sync. Private uploads and generated content stay account-scoped. R2 caches translations and narration separately; remove expired objects using lifecycle rules on `translations/` and `speech/`. Deleting an original or removing a key does not purge those caches. The profile snapshot includes the 30 most recent translations. Independent profile edits merge on conflict. Changes to the same field are last-write-wins.
+The meaning is familiar, but the phrasing may sound closer to someone you know. That moment of recognition is what Bookworm is built around.
+
+- **Start free.** Explore 15 lessons from the Bhagavad Gita, Rigveda and Isha Upanishad. Read in 24 languages or listen in 11, with no account or API key required.
+- **Build a habit.** Follow a lesson path, earn XP, keep a streak and opt into reminders that learn when you usually finish a lesson. Night Light gives the reader a warm evening palette.
+- **Bring your own book.** Sign in to import EPUB, text-based PDF, TXT or Markdown files. Bookworm splits the text into lessons and keeps uploads private to your account. Scans and protected books are unsupported.
+
+![Bookworm mobile design: language selection, reading, home and lesson journey](design/mobile.png)
+
+## 2. The Sarvam technology behind Bookworm
+
+Bookworm uses **seven Sarvam products**. Here's where each one appears in a reader's journey.
+
+| Sarvam product | What it does in Bookworm |
+| --- | --- |
+| [Sarvam Translate](https://docs.sarvam.ai/api-reference/text/translate-text) | Translates passages from imported books between 23 supported languages using `sarvam-translate:v1`. |
+| [Token Factory](https://docs.sarvam.ai/api/token-factory) | Runs `deepseekv4.1-flash-1214` for experimental Haryanvi adaptations, including translations to and from the dialect. |
+| [Bulbul](https://docs.sarvam.ai/api-reference/text-to-speech/convert) | Narrates passages with `bulbul:v4-flash`. Readers can choose from 82 voices across 11 languages. |
+| [Sarvam 105B](https://docs.sarvam.ai/api/token-factory/models/sarvam-105b) | Explains a difficult passage in simpler language. It also produced the additional regional-language versions of the starter lessons. |
+| [Saaras](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe) | Transcribes a spoken quiz response with `saaras:v4` so the reader can review and edit it before submitting. |
+| [Sarvam Prism](https://docs.sarvam.ai/api/token-factory/models/sarvam-prism) | Compares a free-form answer with the expected idea and returns a verdict and confidence score. |
+| [Dictate](https://docs.sarvam.ai/api-reference/dictate/clip) | Turns a spoken reflection into an editable note attached to the passage. |
+
+**Language coverage:** The [reading catalog](languages.js) covers Sarvam Translate's 23 languages plus Haryanvi. [Narration](voices.js) is available in Bengali, English, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu. Quizzes are available in English, Hindi and Haryanvi. Voice input supports Hindi and English.
+
+The [source notes](public/sources.txt) distinguish original Sanskrit passages from AI-generated study paraphrases. The paraphrases have not had specialist review, and dialect quality varies.
+
+## 3. Why Sarvam is essential to Bookworm
+
+Consider a reader who listens in Tamil, wants a simpler explanation, and prefers to answer aloud in Hindi. Bookworm needs to carry the same idea through translation, narration, transcription and assessment. A word-for-word match would reject many good answers.
+
+Sarvam lets us keep that entire interaction under **one provider and one reader-owned API key**. Bulbul reads the passage, Sarvam 105B explains it, Saaras captures the reader's answer, and Prism checks whether it conveys the expected meaning. Dictate lets the reader keep a personal takeaway in their own words.
+
+This also makes the first lesson easy to try. We generated **176 MP3s once**: 11 welcomes and 15 lessons in each of 11 languages. Everyone can play those recordings without spending credits. The PWA caches each recording after playback for offline replay, so the first visit doesn't download the entire audio library.
+
+For personal books, alternate voices and interactive AI features, add a key under **Profile → Sarvam & voices**. The Worker encrypts the key before storing it. When you request an AI feature, the Worker sends the relevant text or recording to Sarvam. New requests can consume your credits. Bookworm caches generated translations and narration privately for your account.
+
+## 4. Deployment and architecture
+
+The [live app](https://bookworm.4nkitd.workers.dev/) runs on Cloudflare Workers. The diagram shows how a release reaches Cloudflare and where requests go after deployment.
+
+```mermaid
+flowchart TD
+    Repo[GitHub: 4nkitd/bookworm] -->|Check out main| Build[Build with Vite and verify starter media]
+    Build -->|Manual release| Deploy[Wrangler deploy]
+
+    subgraph Cloudflare
+        Assets[Static assets: PWA, lessons and starter audio]
+        Worker[Bookworm Worker: API and rate limits]
+        DB[(D1: accounts, progress and book summaries)]
+        Bucket[(Private R2: uploads, extracted text and generated media)]
+        Cron[Scheduled trigger every 15 minutes]
+        Worker <--> DB
+        Worker <--> Bucket
+        Cron --> Worker
+    end
+
+    Deploy --> Assets
+    Deploy --> Worker
+    Reader[Phone or desktop PWA] <-->|Public files| Assets
+    Reader <-->|Account and library requests| Worker
+    Reader <--> Cache[(Device cache: lessons and played audio)]
+    Worker <-->|On-demand AI requests| Sarvam[Sarvam APIs]
+    Worker -->|Eligible reminders| Push[Web Push]
+    Push --> Reader
+```
+
+The browser extracts text before uploading the original file and lessons. The bookshelf fetches summaries from D1; opening a private book loads its text from R2. The service worker caches public reading material. Private books and account sync require connectivity.
+
+### Run locally
+
+Install Node.js 22.16 or later and Bun, then run:
+
+```sh
+git clone https://github.com/4nkitd/bookworm.git
+cd bookworm
+bun install --frozen-lockfile
+npm run dev
+```
+
+Open [http://127.0.0.1:8787](http://127.0.0.1:8787). The development command builds the PWA, applies both local D1 schemas and starts Wrangler. Use `npm.cmd` if PowerShell blocks `npm.ps1`. Rebuild after frontend changes and close old tabs to activate a new service worker.
+
+### Deploy your own instance
+
+1. Follow the [Cloudflare setup guide](BACKEND.md#cloudflare-setup) to create your own D1 database and private R2 bucket. **Replace the production bindings in `wrangler.jsonc` before running remote migrations.**
+2. Configure a separate `SARVAM_ENCRYPTION_KEY` for your deployment. See [Web Push setup](REMINDERS.md) and [optional Google sign-in](BACKEND.md#google-sign-in). Keep secrets out of source control and `public/`.
+3. Run the [test suite](TESTING.md), then deploy manually:
+
+```sh
+bun run build
+bun x wrangler deploy --keep-vars
+```
+
+Pushing to GitHub alone does not deploy. Configure R2 expiration rules for `translations/` and `speech/` if you need a retention limit. Deleting a book or removing an API key does not purge those caches.
+
+[Backend and storage](BACKEND.md) · [Learning APIs](LEARNING.md) · [Testing](TESTING.md) · [Issue catalog](QA.md)
