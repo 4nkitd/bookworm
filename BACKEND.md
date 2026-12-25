@@ -41,8 +41,8 @@ Send JSON bodies with `Content-Type: application/json` (1 MiB limit), except for
 | `PUT /api/state` | `{state,email,revision}` | `{ok:true,revision}`; 409 triggers client reconciliation. Legacy `{state}` writes remain last-write-wins. |
 | `PUT /api/key` | `{key}` | `{ok:true,hasKey}`; an empty or whitespace-only string removes the key |
 | `POST /api/logout` | None | `{ok:true}`; revokes the current session and clears its cookie |
-| `POST /api/speech` | `{text,lang,voice}` | Binary `audio/mpeg`; `hi` or `en` with a matching ID from `voices.js` |
-| `POST /api/translate` | `{text,lang}` | `{text}` in Hindi (`hi`), English (`en`) or experimental Haryanvi (`hr`) |
+| `POST /api/speech` | `{text,lang,voice}` | Binary `audio/mpeg`; matching language and voice in `voices.js` |
+| `POST /api/translate` | `{text,lang}` | `{text}` using the experimental dialect translation route for Haryanvi |
 | `GET /api/books` | None | `{books:[...]}` with titles and lesson references only |
 | `GET /api/books/:id` | None | Full extracted book for the signed-in owner |
 | `POST /api/books` | Multipart `file` (original) and `book` (JSON string) | `{book}` including its generated UUID |
@@ -55,4 +55,4 @@ Use `/api/key` exclusively for Sarvam credentials. Progress is stored as plain J
 
 Speech, translation, books and reminders require a valid session. Only explicit speech and translation requests use a saved key. Both accept up to 2,500 characters. Speech sends the passage unchanged to Sarvam `bulbul:v4-flash` on a cache miss. Private R2 audio is scoped by account and a digest of text, voice, language, model and codec. Translation uses Sarvam `/v2/chat/completions` with `deepseekv4.1-flash-1214`. Translation and uncached speech may consume credits. Deleting a book or key leaves cached audio in place; configure an R2 lifecycle rule on `speech/` for expiration.
 
-The client extracts `{title,subtitle,lessons:[{title,reference,en}]}` before upload. Use exactly one of `en`, `hi`, `hr` per lesson. The original is limited to 10 MiB, the multipart request to 14 MiB, and lesson text to 500,000 characters total and 2,500 per lesson. D1 indexes book IDs and summaries by owner. Both the original and the normalized JSON live in private R2. Importing or listing books makes no Sarvam requests. Reapply schema.sql to create book_summaries for existing deployments. Legacy entries are summarized on demand.
+The client extracts `{title,subtitle,lessons:[{title,reference,en}]}` before upload. Use exactly one language code from `languages.js` per lesson. The original is limited to 10 MiB, the multipart request to 14 MiB, and lesson text to 500,000 characters total and 2,500 per lesson. D1 indexes book IDs and summaries by owner. Both the original and the normalized JSON live in private R2. Importing or listing books makes no Sarvam requests. Reapply schema.sql to create book_summaries for existing deployments. Legacy entries are summarized on demand.

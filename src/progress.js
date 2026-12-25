@@ -1,10 +1,14 @@
+import { languages } from "../languages.js";
 const sets = ["done", "marks", "days"];
 const maps = ["voices", "translations", "notes"];
 
 export function readProgress(value) {
   const raw = value || {};
   const result = {
-    lang: ["hi", "en", "hr"].includes(raw.lang) ? raw.lang : "hi",
+    lang:
+      typeof raw.lang === "string" && Object.hasOwn(languages, raw.lang)
+        ? raw.lang
+        : "hi",
     theme: ["day", "night", "auto"].includes(raw.theme) ? raw.theme : "day",
     welcomed: !!raw.welcomed,
     activity: Array.isArray(raw.activity) ? raw.activity.slice(-90) : [],

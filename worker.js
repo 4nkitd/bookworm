@@ -1,5 +1,6 @@
 import { reminders, scheduled } from './reminders.js';
 import { voices } from './voices.js';
+import {englishNames} from './languages.js';
 import { learning } from './learning.js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
@@ -120,7 +121,7 @@ async function sarvam(env, account, path, payload) {
   fail(502, 'Sarvam request failed');
 }
 
-const targets = { hi: 'Hindi in Devanagari', en: 'English', hr: 'natural Haryanvi in Devanagari' };
+const targets = { ...englishNames, hi: 'Hindi in Devanagari', hr: 'natural rural Haryanvi in Devanagari, with authentic Haryanvi grammar and vocabulary rather than standard Hindi' };
 
 function checkText(text) {
   if (typeof text !== 'string' || !text.trim()) fail(400, 'Missing text');
@@ -153,7 +154,7 @@ async function translate(env, account, { text, lang }) {
 
 async function speech(env, account, { text, lang, voice }) {
   checkText(text);
-  if (!['hi', 'en'].includes(lang) || !voices[lang].some(v => v.id === voice)) fail(400, 'Invalid language or voice');
+  if (typeof lang!=='string'||!Object.hasOwn(voices,lang) || !voices[lang].some(v => v.id === voice)) fail(400, 'Invalid language or voice');
   const payload = { model: 'bulbul:v4-flash', text, language_code: `${lang}-IN`, speaker: voice, output_audio_codec: 'mp3' };
   const digest = await tokenHash(JSON.stringify(payload));
   const cacheKey = `speech/${account.id}/${digest.replaceAll('/', '_')}.mp3`;

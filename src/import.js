@@ -1,5 +1,6 @@
 import { unzipSync } from 'fflate'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { languages } from '../languages.js'
 
 const maxChars = 500_000
 const maxLesson = 2_000
@@ -179,7 +180,7 @@ async function pdf(data, book, add) {
 }
 
 export async function extract(file, lang) {
-  if (!['hi', 'en', 'hr'].includes(lang)) throw new Error('Unsupported language.')
+  if (typeof lang !== 'string' || !Object.hasOwn(languages, lang)) throw new Error('Unsupported language.')
   if (file.size > 10 * mib) throw new Error('Choose a file up to 10 MB.')
   const ext = file.name.match(/\.(txt|md|epub|pdf)$/i)?.[1].toLowerCase()
   if (!ext) throw new Error('Choose a TXT, MD, EPUB or PDF file.')

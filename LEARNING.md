@@ -4,8 +4,8 @@ The Worker must authenticate the account and check its saved Sarvam key before c
 
 | Route | Input | Result and limits |
 | --- | --- | --- |
-| `/api/explain` | JSON `{text, lang}` | `{text}` from [sarvam-105b](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2). `en`, `hi`, `hr` (Haryanvi), or `sa`. Language selection is a prompt; quality may vary. |
-| `/api/direct-translate` | JSON `{text, from, lang}` | `{text}` from [sarvam-translate:v1](https://docs.sarvam.ai/api-reference/text/translate-text). Explicit source `from` and destination `lang`: `hi`, `en`, `sa`. Formal translation, maximum 2,000 characters. |
+| `/api/explain` | JSON `{text, lang}` | `{text}` from [sarvam-105b](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2). All codes in `languages.js`. Language selection is a prompt; quality may vary. |
+| `/api/direct-translate` | JSON `{text, from, lang}` | `{text}` from [sarvam-translate:v1](https://docs.sarvam.ai/api-reference/text/translate-text). All listed languages except `hr`. Formal translation, maximum 2,000 characters. |
 | `/api/assess` | JSON `{question, expected, answer}` | `{correct, confidence}` from [Prism](https://docs.sarvam.ai/api-reference/decisions/systemone). Confidence measures decisiveness from 0 to 1 for either verdict. A high value can accompany an incorrect answer. Use for practice; model judgments can be wrong. |
 | `/api/transcribe` | Multipart `file`, `lang` | `{text}` from [Saaras v4](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe), with number normalization. |
 | `/api/dictate` | Multipart `file`, `lang` | `{text}` from [Dictate](https://docs.sarvam.ai/api-reference/dictate/clip), snapshot `dictate-v1-2026-11-05`, formatted as personal notes. If finishing fails, Sarvam can return the raw transcript in `text`. |
