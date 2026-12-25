@@ -1,0 +1,692 @@
+import "./style.css";
+import { voices } from "../voices.js";
+import { mountReminders } from "./reminders.js";
+import {
+  $,
+  esc,
+  icon,
+  choices,
+  languages,
+  btn,
+  link,
+  logo,
+  bar,
+  cover,
+  symbol,
+  modal,
+  dialog,
+  api,
+  toast,
+  landscape,
+} from "./ui.js";
+
+const app = $("#app");
+const defaults = () => ({
+  lang: "hi",
+  theme: "day",
+  voices: {},
+  done: [],
+  marks: [],
+  days: [],
+  activity: [],
+  translations: {},
+});
+const local = () => ({
+  ...defaults(),
+  ...JSON.parse(localStorage.getItem("guest") || "{}"),
+});
+let user,
+  curated = [],
+  uploads = [],
+  state = local(),
+  pending = Promise.resolve(),
+  current,
+  idx,
+  route,
+  filter = "All books",
+  install;
+const all = () => [...curated, ...uploads];
+const find = (id) => all().find((b) => b.id === id) || curated[0];
+const lid = (b, n) => `${b.id}:${n}`;
+const count = (b) =>
+  b.lessons.filter((l, i) => state.done.includes(lid(b, i))).length;
+const percent = (b) => Math.round((count(b) * 100) / b.lessons.length);
+const next = (b) =>
+  Math.max(
+    0,
+    b.lessons.findIndex((l, i) => !state.done.includes(lid(b, i))),
+  );
+const lessonUrl = (b, n) => `read/${encodeURIComponent(b.id)}/${n}`;
+const path = (b) => `journey/${encodeURIComponent(b.id)}`;
+const voice = (lang) =>
+  voices[lang]?.find((v) => v.id === state.voices[lang]) || voices[lang]?.[0];
+const date = (delta = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + delta);
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+};
+function streak() {
+  let n = 0;
+  const offset = state.days.includes(date()) ? 0 : 1;
+  while (state.days.includes(date(-n - offset))) n++;
+  return n;
+}
+function save() {
+  if (!user) {
+    localStorage.setItem("guest", JSON.stringify(state));
+    return;
+  }
+  const snapshot = structuredClone(state);
+  snapshot.translations = Object.fromEntries(
+    Object.entries(snapshot.translations).slice(-30),
+  );
+  pending = pending
+    .then(() => api("state", { state: snapshot }, "PUT"))
+    .catch(() =>
+      toast("Changes could not sync. Check your connection and sign-in."),
+    );
+}
+function theme() {
+  const hour = new Date().getHours();
+  const night =
+    state.theme === "night" ||
+    (state.theme === "auto" && (hour >= 19 || hour < 7));
+  document.documentElement.classList.toggle("night", night);
+  $("meta[name=theme-color]").content = night ? "#dfbd8c" : "#fcfbf6";
+}
+function go(hash) {
+  if (location.hash === "#" + hash) render();
+  else location.hash = hash;
+}
+function header() {
+  const tabs = [
+    ["home", "Home", "House"],
+    ["shelf", "Bookshelf", "LibraryBig"],
+    ["journey", "Journey", "Route"],
+    ["profile", "Profile", "CircleUserRound"],
+  ];
+  return `<header><div class="wrap line">${logo}<nav>${tabs.map(([id, label, ic]) => link(id, label, ic, route === id ? "selected" : "")).join("")}</nav>
+ <div class="row tools">${link("journey", streak(), "Flame", "pill")}${symbol("reminders", "Reading reminders", "Bell")}${user ? link("profile", esc(user.email[0].toUpperCase()), "", "avatar") : btn("login", "Sign in", "", "outline")}</div></div></header>`;
+}
+function welcome() {
+  return `<header><div class="wrap line">${logo}${btn("login", "Sign in →", "", "")}</div></header><div class="welcome"><div class="scene">${landscape}<img src="/worm.svg" class="mascot" alt=""></div><div class="intro"><h1>What language feels like home?</h1><p>Pick your first reading language. Switch or compare as you go.</p>
+ ${Object.entries(languages)
+   .map(
+     ([l, n]) =>
+       `<label class="choice">${n}${l === "en" ? "" : l === "hi" ? " · Hindi" : " · Haryanvi"}<input type="radio" name="first" value="${l}" ${state.lang === l ? "checked" : ""}></label>`,
+   )
+   .join("")}
+ ${btn("begin", "Try a one-minute lesson", "BookOpen")}<small>Bhagavad Gita · No sign-in needed</small>${btn("skip", "Explore the bookshelf →", "", "")}</div></div>`;
+}
+function home() {
+  const b = current,
+    l = b.lessons[idx],
+    started = !!state.last;
+  const day = (new Date().getDay() + 6) % 7;
+  const name = user
+    ? user.email
+        .split("@")[0]
+        .split(/[._+-]/)[0]
+        .slice(0, 24)
+    : "";
+  return `<h1>${started ? "Welcome back" : "Welcome"}${name ? ", " + esc(name.charAt(0).toUpperCase() + name.slice(1)) : ""}</h1>
+ <article class="hero">${landscape}<div><div class="tag">${icon("Headphones")}${started ? "Continue learning" : "Start learning"}</div><h1>${esc(b.title)}</h1><p>${esc(l.reference)} · ${esc(l.title)}</p>${link(lessonUrl(b, idx), started ? "Resume" : "Start lesson", "BookOpen")}</div></article>
+ <div class="week card line"><div><h3>${streak()} day streak</h3><small>${state.days.includes(date()) ? "Daily goal complete" : "One lesson a day"}</small></div><div class="line days">${[
+   ..."MTWTFSS",
+ ]
+   .map((v, i) => {
+     const done = state.days.includes(date(i - day));
+     return `<div><small>${v}</small><span class="dot ${done ? "done" : ""} ${i === day ? "today" : ""}">${done ? icon("Check") : ""}</span></div>`;
+   })
+   .join("")}</div></div>
+ <div class="line section"><h2>On your shelf</h2>${link("shelf", "View all →", "", "")}</div>
+ <div class="mini">${[b, ...all().filter((x) => x !== b)]
+   .slice(0, 3)
+   .map(
+     (x) =>
+       `<a class="card row" href="#${path(x)}">${cover(x)}<div><h3>${esc(x.title)}</h3><small>${count(x)} of ${x.lessons.length} lessons</small>${bar(percent(x))}</div></a>`,
+   )
+   .join("")}</div>`;
+}
+function shelf() {
+  const list =
+    filter === "Curated" ? curated : filter === "My uploads" ? uploads : all();
+  return `<div class="line"><h1>Bookshelf</h1>${btn("import", "Import", "Plus")}</div><div class="tabs">${["All books", "Curated", "My uploads"].map((t) => btn("filter:" + t, t, "", filter === t ? "selected" : "")).join("")}${symbol("search", "Search books", "Search")}</div><input id="search" type="search" placeholder="Find a book" hidden>
+ <div class="grid">${list.map((b) => `<a data-title="${esc(b.title)}" href="#${path(b)}">${cover(b)}${bar(percent(b))}<small>${percent(b)}% · ${uploads.includes(b) ? "Private" : "Curated"}</small></a>`).join("")}</div><p id="empty" ${list.length ? "hidden" : ""}>No matching books yet.</p>
+ <button data-act="import" class="import row"><span>${icon("CloudUpload")}</span><div><h3>Bring your own book</h3><small>EPUB, text PDF, TXT or Markdown</small></div><span class="row">${icon("LockKeyhole")} Private</span></button>`;
+}
+function journey() {
+  const b = current,
+    n = next(b),
+    big = b.lessons.length > 12;
+  return `<div class="line"><h1>Your journey</h1>${btn("switch", "Switch book", "LibraryBig", "outline")}</div><div class="journey"><div class="summary">${cover(b)}<div><h2>${esc(b.title)}</h2><p>${esc(b.subtitle)}</p>${bar(percent(b))}<small>${count(b)} of ${b.lessons.length} lessons complete</small>${uploads.includes(b) ? btn("remove", "Delete book", "Trash2", "quiet") : ""}</div></div>
+ <div class="trail ${big ? "long" : ""}">${landscape}<div class="nodes">${b.lessons
+   .map((l, i) => {
+     const done = state.done.includes(lid(b, i));
+     return `<a class="node ${i === n ? "next" : ""}" href="#${lessonUrl(b, i)}"><span class="dot ${done || i === n ? "done" : ""}">${icon(done ? "Check" : i === n ? "Headphones" : i === b.lessons.length - 1 ? "Star" : "BookOpen")}</span><span>${esc(l.title)}${i === n ? `<strong>${done ? "Review" : "Start"} →</strong>` : ""}</span></a>`;
+   })
+   .join(
+     "",
+   )}</div>${big ? "" : '<img class="buddy" src="/worm.svg" alt="">'}</div></div>`;
+}
+const lesson = () => current.lessons[idx];
+const key = () => lid(current, idx);
+const text = (l) => lesson()[l] || state.translations[key() + ":" + l];
+function reader() {
+  const l = lesson(),
+    lang = state.lang,
+    marked = state.marks.includes(key());
+  return `<header><div class="wrap line">${link(path(current), esc(current.title), "ChevronLeft", "back")}${bar(((idx + 1) * 100) / current.lessons.length)}<div class="row">${symbol("light", "Toggle Night Light", "LampDesk")}${symbol("mark", marked ? "Remove bookmark" : "Bookmark", "Bookmark")}${symbol("settings", "Voice and reading settings", "Settings2")}</div></div></header>
+ <main class="reader"><div class="split"><article><div class="tag">${esc(l.reference)}</div><h1>${esc(l.title)}</h1>${l.sanskrit ? `<p class="source" lang="sa">${esc(l.sanskrit)}</p>` : ""}
+ <div class="tabs">${Object.entries(languages)
+   .map(([id, label]) =>
+     btn("lang:" + id, label, "", lang === id ? "selected" : ""),
+   )
+   .join("")}</div>
+ ${text(lang) ? `<div class="passage" lang="${lang === "hr" ? "bgc" : lang}">${esc(text(lang))}</div>` : btn("translate", "Translate to " + languages[lang], "Languages")}
+ ${btn("compare", "Compare meanings", "Languages", "compare")}${l.sanskrit ? '<a class="sources" href="/sources.txt" target="_blank">Study renderings · Sources ↗</a>' : ""}</article>
+ <aside class="card player">${landscape}<div class="pad">${voice(lang) && text(lang) ? `<div class="line"><b>${esc(voice(lang).name)}</b>${btn("settings", "Change", "", "quiet")}</div><input aria-label="Audio position" id="seek" type="range" min="0" max="100" value="0" disabled><div class="line"><small id="elapsed">0:00</small><small id="length">–:––</small></div><div class="line controls">${btn("speed", "1×", "", "")}${symbol("rewind", "Back 10 seconds", "RotateCcw")}${btn("listen", "", "Play")}${symbol("forward", "Forward 10 seconds", "RotateCw")}${symbol("mute", "Mute audio", "Volume2")}</div><small>${user?.hasKey ? "New audio uses Sarvam credits." : "Connect Sarvam in Profile to listen."}</small>` : `<p>${lang === "hr" ? "Haryanvi is available for reading only. Choose Hindi or English for audio." : "Translate this passage first to listen."}</p>`}</div></aside></div>
+ <div class="line bottom"><small>${idx + 1} of ${current.lessons.length} lessons</small>${btn("continue", l.question ? "Continue →" : "Finish lesson")}</div></main>`;
+}
+function profile() {
+  return `<div class="line"><h1>Profile</h1>${user ? btn("logout", "Sign out", "", "outline") : btn("login", "Sign in")}</div><p>${user ? esc(user.email) : "Sign in to sync progress, import books and connect Sarvam."}</p>
+ <div class="settings"><section class="card pad"><h2>Reading</h2><label>Preferred language<select id="language">${choices(languages, state.lang)}</select></label><label>Appearance<select id="theme">${choices({ day: "Daylight", night: "Night Light", auto: "Auto · 7 pm to 7 am" }, state.theme)}</select></label>${btn("marks", "Bookmarks · " + state.marks.length, "Bookmark", "outline")}${install ? btn("install", "Install Bookworm", "Download", "outline") : ""}</section>
+ <section class="card pad" id="sarvam"><h2>Sarvam & voices</h2>${user ? `<form id="keyform"><label>${user.hasKey ? "Key saved · Replace your key" : "Sarvam API key"}<input name="key" autocomplete="off" type="password" required placeholder="Paste API key"></label><div class="row"><button class="primary">Save key</button>${user.hasKey ? btn("disconnect", "Remove key", "", "quiet") : '<a href="https://indus.sarvam.ai/key-management" target="_blank" rel="noreferrer">Get a key ↗</a>'}</div></form>` : btn("login", "Sign in to connect", "", "outline")}
+ <p>Keys are encrypted on the server. Previews and new narration send text to Sarvam and use your credits.</p>
+ ${["hi", "en"].map((l) => `<label>${l === "hi" ? "Hindi" : "English"} narrator<select id="voice-${l}">${choices(Object.fromEntries(voices[l].map((v, i) => [v.id, v.name + (i ? "" : " · Default")])), voice(l).id)}</select></label>${btn("preview:" + l, "Preview voice", "Play", "quiet")}`).join("")}
+ <small>Haryanvi is text only. Voice changes apply on your next playback.</small></section>
+ <section id="notifications" class="card pad">${user ? "" : btn("login", "Sign in for reminders", "Bell", "outline")}</section></div>`;
+}
+function render() {
+  stopAudio();
+  dialog.close();
+  $("#toast").textContent = "";
+  theme();
+  const [page, id, num] = location.hash.slice(1).split("/");
+  rate = 1;
+  route = page || (!state.welcomed && !user ? "welcome" : "home");
+  current = find(id ? decodeURIComponentSafe(id) : state.last?.book);
+  idx = state.last?.book === current.id ? state.last.index : next(current);
+  if (route === "read") idx = Number(num);
+  if (!Number.isInteger(idx) || !current.lessons[idx]) idx = 0;
+  if (route === "resume") route = "read";
+  if (route === "read") {
+    state.last = { book: current.id, index: idx };
+    state.welcomed = true;
+    save();
+    app.innerHTML = reader();
+    const play = $("[data-act=listen]");
+    if (play) play.ariaLabel = "Play narration";
+  } else if (route === "welcome" && !user) app.innerHTML = welcome();
+  else {
+    const view = { shelf, journey, profile, home };
+    if (!Object.hasOwn(view, route)) route = "home";
+    app.innerHTML = header() + `<main>${view[route]()}</main>`;
+    if (route === "profile" && user)
+      Promise.resolve(mountReminders($("#notifications"))).catch((e) =>
+        toast(e.message),
+      );
+  }
+  window.scrollTo(0, 0);
+}
+function decodeURIComponentSafe(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return "";
+  }
+}
+function login(register = false) {
+  modal(
+    register ? "Join Bookworm" : "Welcome back",
+    `<form id="auth" data-mode="${register ? "register" : "login"}"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" minlength="8" autocomplete="${register ? "new" : "current"}-password" placeholder="At least 8 characters" required></label><button class="primary">${register ? "Create account" : "Sign in"}</button></form>${btn(register ? "login" : "register", register ? "Already a member? Sign in" : "New here? Create an account", "", "quiet")}`,
+  );
+}
+function error(e) {
+  if (e.name === "AbortError") return;
+  if (!dialog.open) return toast(e.message);
+  if (!dialog.querySelector("[role=alert]"))
+    dialog.insertAdjacentHTML("beforeend", '<p role="alert"></p>');
+  dialog.querySelector("[role=alert]").textContent = e.message;
+}
+let audio,
+  controller,
+  source,
+  rate = 1,
+  previewButton;
+const clock = (n) =>
+  `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
+function playing(on) {
+  const b = previewButton || $("[data-act=listen]");
+  if (!b) return;
+  b.innerHTML =
+    icon(on ? "Pause" : "Play") +
+    (previewButton ? (on ? "Stop preview" : "Preview voice") : "");
+  b.ariaLabel = on
+    ? "Pause"
+    : previewButton
+      ? "Preview voice"
+      : "Play narration";
+}
+function stopAudio() {
+  controller?.abort();
+  controller = null;
+  if (audio) {
+    audio.pause();
+    audio.src = "";
+    audio = null;
+    URL.revokeObjectURL(source);
+  }
+  playing(false);
+  previewButton = null;
+}
+async function listen(lang, button) {
+  if (!user?.hasKey) {
+    modal(
+      "Connect Sarvam",
+      `<p>Save your Sarvam key and choose a narrator in Profile. New audio uses your Sarvam credits.</p>${user ? btn("settings", "Open voice settings") : btn("login", "Sign in")}`,
+    );
+    return;
+  }
+  if (!button && audio) {
+    if (audio.paused) await audio.play();
+    else audio.pause();
+    return;
+  }
+  const stopping = button && previewButton === button;
+  stopAudio();
+  if (stopping) return;
+  previewButton = button;
+  const sample =
+    lang === "hi"
+      ? "हर दिन एक नया विचार, हर पन्ने पर एक नई कहानी।"
+      : "A new thought every day, a new story on every page.";
+  const spoken = button ? sample : text(lang);
+  if (!spoken || !voice(lang)) return;
+  const abort = new AbortController();
+  controller = abort;
+  const b = button || $("[data-act=listen]");
+  b.disabled = true;
+  b.textContent = "…";
+  try {
+    const parts = [];
+    let rest = spoken;
+    while (rest) {
+      let end = Math.min(rest.length, 2500);
+      if (end < rest.length) {
+        const space = rest.lastIndexOf(" ", end);
+        if (space > 1000) end = space;
+        else if (/[\uD800-\uDBFF]/.test(rest[end - 1])) end--;
+      }
+      parts.push(
+        await api(
+          "speech",
+          { lang, voice: voice(lang).id, text: rest.slice(0, end) },
+          "POST",
+          abort.signal,
+        ),
+      );
+      rest = rest.slice(end).trimStart();
+    }
+    const blob =
+      parts.length === 1 ? parts[0] : new Blob(parts, { type: "audio/mpeg" });
+    if (abort.signal.aborted) return;
+    source = URL.createObjectURL(blob);
+    const player = (audio = new Audio(source));
+    player.playbackRate = button ? 1 : rate;
+    player.onplay = () => {
+      if (player === audio) playing(true);
+    };
+    player.onpause = () => {
+      if (player === audio) playing(false);
+    };
+    player.ontimeupdate = player.onloadedmetadata = () => {
+      if (
+        player !== audio ||
+        button ||
+        !Number.isFinite(player.duration) ||
+        !$("#seek")
+      )
+        return;
+      $("#seek").disabled = false;
+      $("#seek").value = (100 * player.currentTime) / player.duration;
+      $("#elapsed").textContent = clock(player.currentTime);
+      $("#length").textContent = clock(player.duration);
+    };
+    player.onended = () => {
+      if (player === audio && button) stopAudio();
+    };
+    await player.play();
+  } catch (e) {
+    if (!abort.signal.aborted) {
+      stopAudio();
+      throw e;
+    }
+  } finally {
+    b.disabled = false;
+  }
+}
+function finish() {
+  const fresh = !state.done.includes(key());
+  if (fresh) state.done.push(key());
+  if (!state.days.includes(date())) state.days.push(date());
+  state.activity = [
+    ...state.activity,
+    { day: date(), hour: new Date().getHours() },
+  ].slice(-90);
+  const last = idx + 1 === current.lessons.length;
+  state.last = { book: current.id, index: last ? next(current) : idx + 1 };
+  save();
+  modal(
+    "Lesson complete",
+    `<div class="reward"><img src="/worm.svg" alt=""><h3>${fresh ? "+10 XP · " : ""}${streak()} day streak</h3><p>${state.done.length * 10} XP earned so far</p>${bar(percent(current))}</div>${last ? link(path(current), "View journey") : link(lessonUrl(current, idx + 1), "Next lesson →")}${user ? link("home", "Back home", "", "quiet") : btn("register", "Save progress with an account", "", "quiet")}`,
+  );
+}
+function compare() {
+  modal(
+    "Compare meanings",
+    Object.entries(languages)
+      .map(
+        ([l, name]) =>
+          `<h3>${name}</h3><p lang="${l === "hr" ? "bgc" : l}">${esc(text(l) || "Translation not generated yet.")}</p>`,
+      )
+      .join(""),
+  );
+}
+function importBook() {
+  if (!user) return login();
+  modal(
+    "Import a book",
+    `<p>Your upload and extracted text are private to your account. Text files only, up to 10 MB and 500,000 characters. No scans or protected books.</p><form id="upload"><label>Choose EPUB, PDF, TXT or MD<input type="file" name="file" accept=".epub,.pdf,.txt,.md" required></label><label>Book language<select name="lang">${choices(languages, state.lang)}</select></label><button class="primary">Add to bookshelf</button></form>`,
+  );
+}
+async function loadBooks() {
+  uploads = [];
+  if (user)
+    try {
+      uploads = (await api("books")).books;
+    } catch {
+      toast("Your private shelf is unavailable. Reload to try again.");
+    }
+}
+document.addEventListener("submit", async (e) => {
+  const form = e.target;
+  if (!["upload", "auth", "keyform"].includes(form.id)) return;
+  e.preventDefault();
+  const data = new FormData(form),
+    submit = form.querySelector("button"),
+    label = submit.innerHTML;
+  submit.disabled = true;
+  submit.textContent = "Working…";
+  try {
+    if (form.id === "auth") {
+      user = await api(form.dataset.mode, Object.fromEntries(data));
+      state = { ...defaults(), ...(user.state || local()), welcomed: true };
+      save();
+      localStorage.removeItem("guest");
+      await loadBooks();
+      dialog.close();
+      go("profile");
+    } else if (form.id === "keyform") {
+      const key = data.get("key").trim();
+      if (!key) throw Error("Enter a key.");
+      user.hasKey = (await api("key", { key }, "PUT")).hasKey;
+      render();
+      $("#sarvam").scrollIntoView();
+      toast("Key saved. Preview a voice to check it.");
+    } else {
+      const { extract } = await import("./import.js");
+      const book = await extract(data.get("file"), data.get("lang"));
+      data.set("book", JSON.stringify(book));
+      const added = (await api("books", data)).book;
+      uploads.push(added);
+      filter = "All books";
+      dialog.close();
+      go(path(added));
+    }
+  } catch (e) {
+    error(e);
+  } finally {
+    submit.disabled = false;
+    submit.innerHTML = label;
+  }
+});
+document.addEventListener("change", (e) => {
+  const el = e.target,
+    v = el.value;
+  if (el.name === "first") state.lang = v;
+  else if (el.id === "language") state.lang = v;
+  else if (el.id === "theme") {
+    state.theme = v;
+    theme();
+  } else if (el.id.startsWith("voice-")) {
+    stopAudio();
+    state.voices[el.id.slice(6)] = v;
+    toast("Narrator selected");
+  } else return;
+  save();
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id === "seek" && audio)
+    audio.currentTime = (audio.duration * e.target.value) / 100;
+  if (e.target.id === "search") {
+    const cards = [...document.querySelectorAll("[data-title]")];
+    for (const card of cards)
+      card.hidden = !card.dataset.title
+        .toLowerCase()
+        .includes(e.target.value.toLowerCase());
+    $("#empty").hidden = cards.some((c) => !c.hidden);
+  }
+});
+async function act(button) {
+  const [action, arg] = button.dataset.act.split(":");
+  switch (action) {
+    case "close":
+      return dialog.close();
+    case "begin":
+    case "skip":
+      state.welcomed = true;
+      save();
+      return go(action === "skip" ? "shelf" : "read/gita/0");
+    case "login":
+    case "register":
+      return login(action === "register");
+    case "logout":
+      await pending;
+      await api("logout", {});
+      user = null;
+      uploads = [];
+      state = local();
+      return go("welcome");
+    case "settings":
+    case "reminders":
+      history.pushState(null, "", "#profile");
+      render();
+      return $(
+        action === "settings" ? "#sarvam" : "#notifications",
+      ).scrollIntoView();
+    case "disconnect":
+      if (confirm("Remove your saved Sarvam key?")) {
+        await api("key", { key: "" }, "PUT");
+        user.hasKey = false;
+        render();
+      }
+      return;
+    case "filter":
+      filter = arg;
+      return render();
+    case "search":
+      $("#search").hidden = false;
+      return $("#search").focus();
+    case "import":
+      return importBook();
+    case "switch":
+      return modal(
+        "Choose a journey",
+        all()
+          .map((b) => link(path(b), esc(b.title), "BookOpen", "quiet"))
+          .join(""),
+      );
+    case "remove":
+      if (confirm("Delete this book and its progress?")) {
+        const removed = current;
+        await api(
+          "books/" + encodeURIComponent(removed.id),
+          undefined,
+          "DELETE",
+        );
+        uploads = uploads.filter((b) => b !== removed);
+        for (const k of ["marks", "done"])
+          state[k] = state[k].filter((x) => !x.startsWith(removed.id + ":"));
+        for (const k in state.translations)
+          if (k.startsWith(removed.id + ":")) delete state.translations[k];
+        if (state.last?.book === removed.id) delete state.last;
+        save();
+        go("shelf");
+      }
+      return;
+    case "light":
+      state.theme = document.documentElement.classList.contains("night")
+        ? "day"
+        : "night";
+      theme();
+      return save();
+    case "mark": {
+      const marked = state.marks.includes(key());
+      state.marks = marked
+        ? state.marks.filter((x) => x !== key())
+        : [...state.marks, key()];
+      save();
+      button.ariaLabel = button.title = marked ? "Bookmark" : "Remove bookmark";
+      return toast(marked ? "Bookmark removed" : "Bookmark saved");
+    }
+    case "marks":
+      return modal(
+        "Bookmarks",
+        state.marks
+          .map((x) => {
+            const [id, n] = x.split(":"),
+              b = all().find((b) => b.id === id);
+            return b?.lessons[n]
+              ? link(
+                  lessonUrl(b, n),
+                  esc(b.title + " · " + b.lessons[n].title),
+                  "Bookmark",
+                  "quiet",
+                )
+              : "";
+          })
+          .join("") || "<p>Bookmark a passage while you read.</p>",
+      );
+    case "lang":
+      state.lang = arg;
+      return render();
+    case "translate": {
+      if (!user?.hasKey) return act({ dataset: { act: "settings" } });
+      if (
+        !confirm(
+          "Send this passage to Sarvam for an AI translation using your credits?",
+        )
+      )
+        return;
+      const target = state,
+        slot = key() + ":" + state.lang,
+        l = lesson();
+      button.disabled = true;
+      button.textContent = "Translating…";
+      try {
+        const result = await api("translate", {
+          text: l.hi || l.en || l.hr,
+          lang: state.lang,
+        });
+        if (target === state) {
+          state.translations[slot] = result.text;
+          save();
+          if (button.isConnected) render();
+        }
+      } finally {
+        button.disabled = false;
+        button.textContent = "Translate";
+      }
+      return;
+    }
+    case "compare":
+      return compare();
+    case "listen":
+      return listen(state.lang);
+    case "preview":
+      return listen(arg, button);
+    case "rewind":
+    case "forward":
+      if (audio)
+        audio.currentTime = Math.max(
+          0,
+          audio.currentTime + (action === "forward" ? 10 : -10),
+        );
+      return;
+    case "mute":
+      if (audio) {
+        audio.muted = !audio.muted;
+        button.style.opacity = audio.muted ? 0.45 : 1;
+      }
+      return;
+    case "speed":
+      rate = rate === 1 ? 1.25 : rate === 1.25 ? 1.5 : rate === 1.5 ? 0.75 : 1;
+      if (audio) audio.playbackRate = rate;
+      button.textContent = rate + "×";
+      return;
+    case "continue": {
+      stopAudio();
+      const l = lesson();
+      if (!l.question) return finish();
+      return modal(
+        "Quick check",
+        `<p>${esc(l.question)}</p>${l.choices.map((c, i) => btn("answer:" + i, esc(c), "", "choice")).join("")}`,
+      );
+    }
+    case "answer":
+      if (Number(arg) === lesson().answer) return finish();
+      button.disabled = true;
+      return error(Error("Try another answer."));
+    case "install":
+      await install.prompt();
+      install = null;
+      return render();
+  }
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("dialog a")) dialog.close();
+  const button = e.target.closest("[data-act]");
+  if (button) act(button).catch(error);
+});
+window.addEventListener("beforeinstallprompt", (e) => {
+  install = e;
+});
+async function start() {
+  if ("serviceWorker" in navigator)
+    navigator.serviceWorker
+      .register("/sw.js")
+      .catch(() => toast("Offline mode unavailable."));
+  curated = await fetch("/books.json").then((r) => r.json());
+  try {
+    user = await api("me");
+    state = { ...defaults(), ...user.state, welcomed: true };
+    await loadBooks();
+  } catch (e) {
+    if (e.status !== 401)
+      toast("Using guest mode. Account sync is unavailable.");
+  }
+  window.addEventListener("hashchange", render);
+  setInterval(() => {
+    if (state.theme === "auto") theme();
+  }, 60000);
+  render();
+}
+start().catch((e) => {
+  app.textContent = "Unable to open Bookworm. Reload to try again.";
+  error(e);
+});

@@ -1,0 +1,120 @@
+import {
+  createElement,
+  House,
+  LibraryBig,
+  Route,
+  CircleUserRound,
+  Flame,
+  Bell,
+  Check,
+  Headphones,
+  Play,
+  Pause,
+  ChevronLeft,
+  ChevronRight,
+  BookOpen,
+  Languages,
+  Bookmark,
+  Star,
+  Plus,
+  CloudUpload,
+  LockKeyhole,
+  Volume2,
+  LampDesk,
+  X,
+  Settings2,
+  Search,
+  Trash2,
+  RotateCcw,
+  RotateCw,
+  Download,
+} from "lucide";
+const icons = {
+  House,
+  LibraryBig,
+  Route,
+  CircleUserRound,
+  Flame,
+  Bell,
+  Check,
+  Headphones,
+  Play,
+  Pause,
+  ChevronLeft,
+  ChevronRight,
+  BookOpen,
+  Languages,
+  Bookmark,
+  Star,
+  Plus,
+  CloudUpload,
+  LockKeyhole,
+  Volume2,
+  LampDesk,
+  X,
+  Settings2,
+  Search,
+  Trash2,
+  RotateCcw,
+  RotateCw,
+  Download,
+};
+export const icon = (name) =>
+  createElement(icons[name], { "aria-hidden": "true" }).outerHTML;
+export const $ = (selector) => document.querySelector(selector);
+export const esc = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const languages = { hi: "हिन्दी", en: "English", hr: "हरियाणवी" };
+export const choices = (list, current) =>
+  Object.entries(list)
+    .map(
+      ([id, name]) =>
+        `<option value="${esc(id)}" ${id === current ? "selected" : ""}>${esc(name)}</option>`,
+    )
+    .join("");
+export const logo =
+  '<a class="logo" href="#home"><img src="/worm.svg" alt="">Bookworm</a>';
+export const landscape = '<img class="art" src="/riverside.svg" alt="">';
+export const cover = (b) =>
+  ["gita", "veda", "upanishads"].includes(b.id)
+    ? `<img class="cover" src="/${b.id === "veda" ? "rigveda" : b.id}.svg" alt="${esc(b.title)}">`
+    : `<span class="cover personal">${esc(b.title)}</span>`;
+export const bar = (p) =>
+  `<div class="bar"><div style="width:${p}%"></div></div>`;
+export const btn = (action, label, ic = "", cls = "primary") =>
+  `<button type="button" data-act="${action}" class="${cls}">${ic ? icon(ic) : ""}${label}</button>`;
+export const symbol = (action, label, ic) =>
+  `<button type="button" aria-label="${label}" title="${label}" data-act="${action}">${icon(ic)}</button>`;
+export const link = (url, label, ic = "", cls = "primary") =>
+  `<a href="#${url}" class="${cls}">${ic ? icon(ic) : ""}${label}</a>`;
+export const dialog = $("dialog");
+dialog.addEventListener("close", () => {
+  if (!dialog.open) dialog.replaceChildren();
+});
+export function modal(title, body) {
+  dialog.innerHTML = `<div class="line"><h2>${title}</h2>${symbol("close", "Close", "X")}</div>${body}`;
+  dialog.showModal();
+}
+let timer;
+export function toast(message) {
+  clearTimeout(timer);
+  $("#toast").textContent = message;
+  timer = setTimeout(() => ($("#toast").textContent = ""), 5000);
+}
+export async function api(path, data, method = data ? "POST" : "GET", signal) {
+  const form = data instanceof FormData;
+  const response = await fetch("/api/" + path, {
+    method,
+    signal,
+    headers: form ? {} : { "Content-Type": "application/json" },
+    body: form ? data : JSON.stringify(data),
+  });
+  if (!response.ok) {
+    const message = (await response.json().catch(() => ({}))).error;
+    throw Object.assign(
+      new Error(message || `Request failed (${response.status})`),
+      { status: response.status },
+    );
+  }
+  return path === "speech" ? response.blob() : response.json();
+}

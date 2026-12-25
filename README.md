@@ -1,0 +1,9 @@
+# Bookworm
+
+Install Node 22.16 or later and Bun. Run `bun install --frozen-lockfile`, then `npm run dev` (`npm.cmd run dev` in Windows PowerShell). This builds the PWA, applies both local D1 schemas and serves the Worker at http://127.0.0.1:8787. Run `npm run build` after frontend changes. Close all open Bookworm tabs and reopen to activate an updated service worker.
+
+Guest lessons and progress work locally. New accounts inherit guest progress. Existing accounts load their own saved progress. Use Profile → Sarvam & voices for an encrypted API key, Hindi and English narrators, and billable samples. Haryanvi is a reading option only. The bundled study selections are under `public/books.json`; see `public/sources.txt` for attribution and review status.
+
+See [backend configuration](BACKEND.md) for the required encryption secret, local Worker checks and production D1/R2 provisioning. [Reminders](REMINDERS.md) covers Web Push credentials, device limitations and tests. Use a production VAPID contact and independent production secrets. Build before `wrangler deploy`. Keep all credentials outside `public/` and `dist/`.
+
+Offline caching covers the shell and curated reading material. Signed-in accounts need connectivity for account access and sync. Private uploads and generated content stay account-scoped. R2 caches translations and narration separately; remove expired objects using lifecycle rules on `translations/` and `speech/`. Deleting an original or removing a key does not purge those caches. The profile snapshot includes the 30 most recent translations. Concurrent profile edits are last-write-wins.

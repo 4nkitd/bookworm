@@ -1,0 +1,18 @@
+Sanskrit sources for books.json
+
+Bhagavad Gita 2.47, 2.14, 2.22, 2.48, 2.50
+Vedic Scriptures, Bhagavad Gita, chapter 2. See the slok field in each verse's index.json.
+https://github.com/vedicscriptures/bhagavad-gita/tree/HEAD/data/2
+
+Rigveda 1.1.1, 1.1.9, 3.62.10, 10.191.2, 10.191.4
+GRETIL, Ṛgveda-Saṁhitā, Aufrecht edition, mirrored by Ambuda.
+XML IDs: RV_1.001.01, RV_1.001.09, RV_3.062.10, RV_10.191.02, RV_10.191.04.
+https://github.com/ambuda-org/gretil/blob/master/1_sanskr/tei/sa_Rgveda-edAufrecht.xml
+
+Isha Upanishad 1, 2, 5, 6, 7
+GRETIL, Īśa-Upaniṣad, Kāṇva recension, mirrored by Ambuda. Root verses IsUp_1, IsUp_2, IsUp_5, IsUp_6, IsUp_7.
+https://github.com/ambuda-org/gretil/blob/master/1_sanskr/tei/sa_IzopaniSad-or-IzAvAsyopaniSadkANva-recension-comm.xml
+
+Sanskrit was checked against the listed texts. GRETIL passages were transcribed into Devanagari without Vedic pitch marks. Spacing, punctuation and line breaks were normalized. Verse numbers appear separately.
+
+The Hindi, English and Haryanvi renderings are original, AI-generated learning paraphrases. They are unreviewed by language specialists or Sanskrit scholars. Interpretations vary, particularly for Isha Upanishad 1. The questions and answers follow these paraphrases.

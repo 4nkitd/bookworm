@@ -1,0 +1,188 @@
+[
+  {
+    "id": "gita",
+    "title": "Bhagavad Gita",
+    "subtitle": "Action and balance in Krishna’s teaching",
+    "lessons": [
+      {
+        "title": "The art of action",
+        "reference": "Bhagavad Gita 2.47",
+        "sanskrit": "कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।\nमा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि॥",
+        "hi": "तुम्हारा अधिकार कर्म करने पर है। फल पर दावा मत करो। केवल फल के लिए काम मत करो और काम से जी भी मत चुराओ।",
+        "en": "Your part is to act. You have no claim on the outcome. Don’t work just for the reward, and don’t grow fond of doing nothing.",
+        "hr": "तेरा हक करम करण पै सै। फल पै दावा मत कर। खाली फल खातर काम मत कर अर काम तै जी भी मत चुरा।",
+        "question": "What does Krishna advise when the reward is uncertain?",
+        "choices": ["Wait for a guarantee", "Do the work without demanding a reward", "Leave the work to someone else"],
+        "answer": 1
+      },
+      {
+        "title": "Heat and cold",
+        "reference": "Bhagavad Gita 2.14",
+        "sanskrit": "मात्रास्पर्शास्तु कौन्तेय शीतोष्णसुखदुःखदाः।\nआगमापायिनोऽनित्यास्तांस्तितिक्षस्व भारत॥",
+        "hi": "अर्जुन, इंद्रियों के संपर्क से गर्मी और सर्दी, सुख और दुख महसूस होते हैं। ये आते और जाते हैं। इन्हें धीरज से सहो।",
+        "en": "Arjuna, through your senses you feel heat and cold, pleasure and pain. They come and go. Bear them patiently.",
+        "hr": "अर्जुन, इंद्रियां तै गर्मी-सर्दी अर सुख-दुख का पता लागै सै। ये आवैं अर जावैं सैं। इन्नै धीरज धर कै सह ले।",
+        "question": "Why does Krishna urge patience with these sensations?",
+        "choices": ["They pass", "They can be predicted", "They are all pleasant"],
+        "answer": 0
+      },
+      {
+        "title": "Changing clothes",
+        "reference": "Bhagavad Gita 2.22",
+        "sanskrit": "वासांसि जीर्णानि यथा विहाय नवानि गृह्णाति नरोऽपराणि।\nतथा शरीराणि विहाय जीर्णान्यन्यानि संयाति नवानि देही॥",
+        "hi": "जैसे कोई पुराने कपड़े उतारकर नए पहनता है, वैसे ही आत्मा पुराने शरीर छोड़कर नए शरीर धारण करती है।",
+        "en": "As a person takes off worn clothes and puts on fresh ones, the self leaves worn bodies and enters new ones.",
+        "hr": "ज्यूँ माणस पुराणे लत्ते उतार कै नए पहर ले सै, न्यूँ ए आत्मा पुराणे शरीर छोड़ कै नए शरीर धारण कर ले सै।",
+        "question": "What do the worn clothes represent?",
+        "choices": ["Old memories", "Past duties", "Bodies the self leaves behind"],
+        "answer": 2
+      },
+      {
+        "title": "A steady mind",
+        "reference": "Bhagavad Gita 2.48",
+        "sanskrit": "योगस्थः कुरु कर्माणि सङ्गं त्यक्त्वा धनञ्जय।\nसिद्ध्यसिद्ध्योः समो भूत्वा समत्वं योग उच्यते॥",
+        "hi": "अर्जुन, आसक्ति छोड़कर योग में स्थिर रहकर काम करो। सफलता और असफलता में मन का संतुलन बनाए रखना ही योग कहलाता है।",
+        "en": "Arjuna, act from a steady place and let go of attachment. Keeping your balance in success and failure is called yoga.",
+        "hr": "अर्जुन, मोह छोड़ कै मन थिर राख अर काम कर। काम बणै या बिगड़ै, मन नै एक सा राखण का नाम योग सै।",
+        "question": "Which quality does this verse call yoga?",
+        "choices": ["Steadiness whatever the outcome", "Speed in making decisions", "Confidence that success is certain"],
+        "answer": 0
+      },
+      {
+        "title": "Skill in action",
+        "reference": "Bhagavad Gita 2.50",
+        "sanskrit": "बुद्धियुक्तो जहातीह उभे सुकृतदुष्कृते।\nतस्माद्योगाय युज्यस्व योगः कर्मसु कौशलम्॥",
+        "hi": "विवेक से काम करने वाला यहीं पुण्य और पाप दोनों के बंधन से छूट जाता है। इसलिए योग का अभ्यास करो। योग कर्म करने की कुशलता है।",
+        "en": "A person who acts with discernment can go beyond both merit and wrongdoing in this life. So practice yoga. Yoga is skill in action.",
+        "hr": "जो समझ-बूझ तै काम करै सै, वो इसी जनम म्हं पुण्य अर पाप दोनूं के बंधन तै छूट जावै सै। इस तै योग साध। योग काम करण का हुनर सै।",
+        "question": "How does the last line describe yoga?",
+        "choices": ["A reward for good deeds", "Skill in action", "A break from duties"],
+        "answer": 1
+      }
+    ]
+  },
+  {
+    "id": "veda",
+    "title": "Rigveda",
+    "subtitle": "Hymns to Agni and Savitr, and a call to unity",
+    "lessons": [
+      {
+        "title": "Praise for Agni",
+        "reference": "Rigveda 1.1.1",
+        "sanskrit": "अग्निमीळे पुरोहितं यज्ञस्य देवमृत्विजम्।\nहोतारं रत्नधातमम्॥",
+        "hi": "मैं अग्नि की स्तुति करता हूँ। वे यज्ञ के दिव्य पुरोहित हैं, देवताओं को बुलाते हैं और अनमोल धन देते हैं।",
+        "en": "I praise Agni, the divine priest of the sacrifice. He calls the gods to the rite and gives the richest gifts.",
+        "hr": "मैं अग्नि देव की बड़ाई करूँ सूँ। वे यज्ञ के पुरोहित सैं, देवतां नै बुलावैं सैं अर कीमती धन देवैं सैं।",
+        "question": "What role does Agni play in the rite?",
+        "choices": ["A visiting king", "A priest who calls the gods", "A messenger from the sea"],
+        "answer": 1
+      },
+      {
+        "title": "Close as a father",
+        "reference": "Rigveda 1.1.9",
+        "sanskrit": "स नः पितेव सूनवेऽग्ने सूपायनो भव।\nसचस्वा नः स्वस्तये॥",
+        "hi": "अग्नि देव, हम आपके पास उतनी ही सहजता से आ सकें जितनी सहजता से बेटा पिता के पास जाता है। हमारी भलाई के लिए हमारा साथ दें।",
+        "en": "Agni, let us approach you as easily as a son approaches his father. Stay by our side for our well-being.",
+        "hr": "अग्नि देव, ज्यूँ बेटा अपणे बापू धोरै बेझिझक जावै सै, न्यूँ ए हम थारे धोरै आ सकां। म्हारी भलाई खातर म्हारा साथ द्यो।",
+        "question": "Which relationship illustrates closeness to Agni?",
+        "choices": ["Two neighbors", "A teacher and a pupil", "A father and a son"],
+        "answer": 2
+      },
+      {
+        "title": "The Gayatri prayer",
+        "reference": "Rigveda 3.62.10",
+        "sanskrit": "तत्सवितुर्वरेण्यं भर्गो देवस्य धीमहि।\nधियो यो नः प्रचोदयात्॥",
+        "hi": "हम सविता देव के उस तेज का ध्यान करें जो वंदना के योग्य है। वे हमारी बुद्धि को प्रेरणा दें।",
+        "en": "We meditate on the glorious light of the god Savitr. May he inspire our thoughts.",
+        "hr": "हम सविता देव के पूजण जोग तेज का ध्यान धरां। वे म्हारी बुद्धि नै सही राह दिखावैं।",
+        "question": "What does the prayer ask Savitr to inspire?",
+        "choices": ["Our thoughts", "Our songs alone", "Our journeys"],
+        "answer": 0
+      },
+      {
+        "title": "Walk together",
+        "reference": "Rigveda 10.191.2",
+        "sanskrit": "सं गच्छध्वं सं वदध्वं सं वो मनांसि जानताम्।\nदेवा भागं यथा पूर्वे संजानाना उपासते॥",
+        "hi": "साथ चलो, मिलकर बोलो और एक-दूसरे के मन की बात समझो। पुराने समय के देवता भी सहमति से यज्ञ में अपना भाग लेते थे।",
+        "en": "Walk together, speak together, and come to a shared understanding, as the gods of old agreed when taking their share of the offering.",
+        "hr": "साथ चालो, मिल कै बोलो अर एक दूसरे के मन की बात समझो। पहलां के देवता भी राजी हो कै यज्ञ म्हं अपणा हिस्सा लेवैं थे।",
+        "question": "Along with walking and speaking together, what does the hymn urge?",
+        "choices": ["Choosing a leader", "Reaching a shared understanding", "Taking turns in silence"],
+        "answer": 1
+      },
+      {
+        "title": "Hearts in accord",
+        "reference": "Rigveda 10.191.4",
+        "sanskrit": "समानी व आकूतिः समाना हृदयानि वः।\nसमानमस्तु वो मनो यथा वः सुसहासति॥",
+        "hi": "तुम्हारा उद्देश्य एक हो। तुम्हारे दिल और मन मिलें ताकि तुम सब मिलकर सुख से रह सको।",
+        "en": "May you share a purpose. May your hearts and minds agree so that you can live well together.",
+        "hr": "थारा मकसद एक होवै। थारे दिल अर मन मिलैं, जिस तै थम सारे मिलजुल कै सुख तै रह सको।",
+        "question": "What is the hoped-for result of a shared purpose?",
+        "choices": ["Winning a contest", "Gaining more land", "Living well together"],
+        "answer": 2
+      }
+    ]
+  },
+  {
+    "id": "upanishads",
+    "title": "Upanishads",
+    "subtitle": "Five reflections from the Isha Upanishad",
+    "lessons": [
+      {
+        "title": "Letting go",
+        "reference": "Isha Upanishad 1",
+        "sanskrit": "ईशा वास्यमिदं सर्वं यत्किञ्च जगत्यां जगत्।\nतेन त्यक्तेन भुञ्जीथा मा गृधः कस्य स्विद्धनम्॥",
+        "hi": "इस जगत में जो कुछ भी है, सबमें ईश्वर को देखो। मोह छोड़कर जो मिला है उसका आनंद लो। किसी के धन का लालच मत करो।",
+        "en": "See the divine in everything that moves in this world. Let go of possessiveness and enjoy what you have. Don’t covet anyone’s wealth.",
+        "hr": "इस जग म्हं जो कुछ सै, सब म्हं ईश्वर नै देख। मोह छोड़ कै जो मिल्या सै उसका आनंद ले। किसे के धन का लालच मत कर।",
+        "question": "Which desire does the verse warn against?",
+        "choices": ["Wanting someone else’s wealth", "Wanting to understand the world", "Wanting to enjoy what you have"],
+        "answer": 0
+      },
+      {
+        "title": "A hundred years",
+        "reference": "Isha Upanishad 2",
+        "sanskrit": "कुर्वन्नेवेह कर्माणि जिजीविषेच्छतं समाः।\nएवं त्वयि नान्यथेतोऽस्ति न कर्म लिप्यते नरे॥",
+        "hi": "यहाँ अपने कर्म करते हुए सौ साल जीने की इच्छा रखो। तुम्हारे लिए यही रास्ता है जिससे कर्म तुम्हें बाँधते नहीं।",
+        "en": "Wish to live a hundred years here, carrying out your duties. For you, this is the way to keep action from binding you.",
+        "hr": "अपणे करम करदे होए सौ बरस जीण की चाह राख। तेरे खातर यो ए रस्ता सै जिस तै करम तन्नै बाँधैं कोनी।",
+        "question": "How does the verse imagine a long life?",
+        "choices": ["Spent waiting for guidance", "Spent avoiding all activity", "Spent carrying out duties"],
+        "answer": 2
+      },
+      {
+        "title": "Far and near",
+        "reference": "Isha Upanishad 5",
+        "sanskrit": "तदेजति तन्नैजति तद्दूरे तद्वन्तिके।\nतदन्तरस्य सर्वस्य तदु सर्वस्यास्य बाह्यतः॥",
+        "hi": "वह चलता भी है और स्थिर भी है। वह दूर भी है और पास भी। वह सबके भीतर भी है और सबके बाहर भी।",
+        "en": "It moves and it is still. It is far away and close at hand. It is inside everything and outside everything too.",
+        "hr": "वो चालै भी सै अर थिर भी सै। वो दूर भी सै अर धोरै भी। वो सबके भीतर भी सै अर सबके बाहर भी।",
+        "question": "Which pair completes the verse’s description?",
+        "choices": ["Yesterday and tomorrow", "Inside and outside everything", "Light and shadow"],
+        "answer": 1
+      },
+      {
+        "title": "The self in all",
+        "reference": "Isha Upanishad 6",
+        "sanskrit": "यस्तु सर्वाणि भूतान्यात्मन्येवानुपश्यति।\nसर्वभूतेषु चात्मानं ततो न विजुगुप्सते॥",
+        "hi": "जो सब प्राणियों को अपने भीतर और अपने आप को सब प्राणियों में देखता है, वह फिर किसी से घृणा नहीं करता।",
+        "en": "Someone who sees all beings in the self and the self in all beings no longer turns away from anyone in disgust.",
+        "hr": "जो सारे जीवां नै अपणे भीतर अर खुद नै सारे जीवां म्हं देखै सै, वो फेर किसे तै नफरत कोनी करै।",
+        "question": "What fades when someone sees the self in all beings?",
+        "choices": ["Aversion to others", "Interest in other lives", "Awareness of the self"],
+        "answer": 0
+      },
+      {
+        "title": "Seeing oneness",
+        "reference": "Isha Upanishad 7",
+        "sanskrit": "यस्मिन्सर्वाणि भूतान्यात्मैवाभूद्विजानतः।\nतत्र को मोहः कः शोक एकत्वमनुपश्यतः॥",
+        "hi": "जो जान लेता है कि सभी प्राणी उसी एक आत्मा के रूप हैं, उसके लिए इस एकता को देखने पर कैसा भ्रम और कैसा शोक?",
+        "en": "When someone understands that all beings are the very same self and sees this oneness, what room is left for confusion or grief?",
+        "hr": "जिसनै समझ आ गी के सारे जीव एक ए आत्मा के रूप सैं, उसनै यो एकपणा दिखै तो फेर के भरम अर के दुख?",
+        "question": "Which two experiences does the verse question in light of oneness?",
+        "choices": ["Hope and joy", "Hunger and thirst", "Confusion and grief"],
+        "answer": 2
+      }
+    ]
+  }
+]
