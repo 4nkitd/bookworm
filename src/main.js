@@ -4,6 +4,8 @@ import { mountReminders } from "./reminders.js";
 import { mountAnswer, mountLearning } from "./learning.js";
 import { readProgress, progressSync } from "./progress.js";
 import { mountGoogle } from "./google.js";
+import { mountPicker } from "./language-picker.js";
+import { englishNames, bcp47 } from "../languages.js";
 import {
   $,
   esc,
@@ -66,6 +68,22 @@ const lessonUrl = (b, n) => `read/${encodeURIComponent(b.id)}/${n}`;
 const path = (b) => `journey/${encodeURIComponent(b.id)}`;
 const voice = (lang) =>
   voices[lang]?.find((v) => v.id === state.voices[lang]) || voices[lang]?.[0];
+const languageLabels = Object.fromEntries(
+  Object.entries(languages).map(([code, name]) => [
+    code,
+    code === "en" ? name : `${name} · ${englishNames[code]}`,
+  ]),
+);
+const quickLanguages = () =>
+  ["hi", "en", "hr"].includes(state.lang)
+    ? ["hi", "en", "hr"]
+    : [state.lang, "hi", "en"];
+const bundled = (lang, preview = false) =>
+  Boolean(
+    voices[lang] &&
+    voice(lang).id === voices[lang][0].id &&
+    (preview || curated.includes(current)),
+  );
 const date = (delta = 0) => {
   const d = new Date();
   d.setDate(d.getDate() + delta);
@@ -139,13 +157,26 @@ function header() {
 }
 function welcome() {
   return `<header><div class="wrap line">${logo}${btn("login", "Sign in →", "", "")}</div></header><div class="welcome"><div class="scene">${landscape}<img src="/worm.svg" class="mascot" alt=""></div><div class="intro"><h1>What language feels like home?</h1><p>Pick your first reading language. Switch or compare as you go.</p>
- ${Object.entries(languages)
-   .map(
-     ([l, n]) =>
-       `<label class="choice">${n}${l === "en" ? "" : l === "hi" ? " · Hindi" : " · Haryanvi"}<input type="radio" name="first" value="${l}" ${state.lang === l ? "checked" : ""}></label>`,
-   )
-   .join("")}
+ <div id="welcome-languages"></div><div id="welcome-audio"></div>
  ${btn("begin", "Try a one-minute lesson", "BookOpen")}<small>Bhagavad Gita · No sign-in needed</small>${btn("skip", "Explore the bookshelf →", "", "")}</div></div>`;
+}
+function welcomeAudio() {
+  const target = $("#welcome-audio");
+  target.innerHTML = voices[state.lang]
+    ? btn("intro", "Listen to the welcome", "Volume2", "quiet")
+    : "<small>This language is available for reading. Choose an audio language to listen.</small>";
+}
+function chooseLanguage() {
+  modal("Choose a language", '<div id="reader-languages"></div>');
+  mountPicker($("#reader-languages"), {
+    value: state.lang,
+    onChange(code) {
+      state.lang = code;
+      save();
+      render();
+      $(".tabs .selected").focus();
+    },
+  });
 }
 function home() {
   const b = current,
@@ -223,25 +254,37 @@ function reader() {
     original = Object.keys(languages).find((id) => l[id]),
     marked = state.marks.includes(key());
   return `<header><div class="wrap line">${link(path(current), esc(current.title), "ChevronLeft", "back")}${bar(((idx + 1) * 100) / current.lessons.length)}<div class="row">${symbol("light", "Toggle Night Light", "LampDesk")}${symbol("mark", marked ? "Remove bookmark" : "Bookmark", "Bookmark")}${symbol("settings", "Voice and reading settings", "Settings2")}</div></div></header>
- <main class="reader"><div class="split"><article><div class="tag">${esc(l.reference)}</div><h1>${esc(l.title)}</h1>${l.sanskrit ? `<p class="source" lang="sa">${esc(l.sanskrit)}</p>` : ""}
- <div class="tabs">${Object.entries(languages)
-   .map(([id, label]) =>
-     btn("lang:" + id, label, "", lang === id ? "selected" : ""),
+ <main class="reader"><div class="split"><article><div class="tag">${esc(l.reference)}</div><h1>${esc(l.title)}</h1>${l.sanskrit && lang !== "sa" ? `<p class="source" lang="sa">${esc(l.sanskrit)}</p>` : ""}
+ <div class="tabs language-tabs">${quickLanguages()
+   .map((id) =>
+     btn("lang:" + id, languages[id], "", lang === id ? "selected" : ""),
    )
-   .join("")}</div>
-  ${text(lang) ? `<div class="passage" lang="${lang === "hr" ? "bgc" : lang}">${esc(text(lang))}</div>` : `<small>Original · ${languages[original]}</small><div class="passage" lang="${original === "hr" ? "bgc" : original}">${esc(l[original])}</div><p>${btn("translate", "Translate to " + languages[lang], "Languages")}</p>`}
+   .join("")}${symbol("languages", "All languages", "Languages")}</div>
+  ${text(lang) ? `<div dir="auto" class="passage" lang="${bcp47(lang)}">${esc(text(lang))}</div>` : `<small>Original · ${languages[original]}</small><div dir="auto" class="passage" lang="${bcp47(original)}">${esc(l[original])}</div><p>${btn("translate", "Translate to " + languages[lang], "Languages")}</p>`}
  ${btn("compare", "Compare meanings", "Languages", "compare")}${l.sanskrit ? '<a class="sources" href="/sources.txt" target="_blank">Study renderings · Sources ↗</a>' : ""}</article>
- <aside class="card player">${landscape}<div class="pad">${voice(lang) && text(lang) ? `<div class="line"><b>${esc(voice(lang).name)}</b>${btn("settings", "Change", "", "quiet")}</div><input aria-label="Audio position" id="seek" type="range" min="0" max="100" value="0" disabled><div class="line"><small id="elapsed">0:00</small><small id="length">–:––</small></div><div class="line controls">${btn("speed", "1×", "", "")}${symbol("rewind", "Back 10 seconds", "RotateCcw")}${btn("listen", "", "Play")}${symbol("forward", "Forward 10 seconds", "RotateCw")}${symbol("mute", "Mute audio", "Volume2")}</div><small>${user?.hasKey ? "New audio uses Sarvam credits." : "Connect Sarvam in Profile to listen."}</small>` : `<p>${lang === "hr" ? "Haryanvi is available for reading only. Choose Hindi or English for audio." : "Translate this passage first to listen."}</p>`}</div></aside></div>
+ <aside class="card player">${landscape}<div class="pad">${voice(lang) && text(lang) ? `<div class="line"><b>${esc(voice(lang).name)}</b>${btn("settings", "Change", "", "quiet")}</div><input aria-label="Audio position" id="seek" type="range" min="0" max="100" value="0" disabled><div class="line"><small id="elapsed">0:00</small><small id="length">–:––</small></div><div class="line controls">${btn("speed", "1×", "", "")}${symbol("rewind", "Back 10 seconds", "RotateCcw")}${btn("listen", "", "Play")}${symbol("forward", "Forward 10 seconds", "RotateCw")}${symbol("mute", "Mute audio", "Volume2")}</div><small>${bundled(lang) ? "Included narration · No credits needed" : user?.hasKey ? "New audio uses Sarvam credits." : "Connect Sarvam in Profile for this voice."}</small>` : `<p>${!voice(lang) ? `${englishNames[lang]} is available for reading only. Select an audio language to listen.` : "Translate this passage first to listen."}</p>`}</div></aside></div>
  <div class="line bottom"><small>${idx + 1} of ${current.lessons.length} lessons</small>${btn("continue", l.question ? "Continue →" : "Finish lesson")}</div></main>`;
 }
 function profile() {
   return `<div class="line"><h1>Profile</h1>${user ? btn("logout", "Sign out", "", "outline") : btn("login", "Sign in")}</div><p>${user ? esc(user.email) : "Sign in to sync progress, import books and connect Sarvam."}</p>
- <div class="settings"><section class="card pad"><h2>Reading</h2><label>Preferred language<select id="language">${choices(languages, state.lang)}</select></label><label>Appearance<select id="theme">${choices({ day: "Daylight", night: "Night Light", auto: "Auto · 7 pm to 7 am" }, state.theme)}</select></label>${btn("marks", "Bookmarks · " + state.marks.length, "Bookmark", "outline")}${install ? btn("install", "Install Bookworm", "Download", "outline") : ""}</section>
+ <div class="settings"><section class="card pad"><h2>Reading</h2><label>Preferred language<select id="language">${choices(languageLabels, state.lang)}</select></label><label>Appearance<select id="theme">${choices({ day: "Daylight", night: "Night Light", auto: "Auto · 7 pm to 7 am" }, state.theme)}</select></label>${btn("marks", "Bookmarks · " + state.marks.length, "Bookmark", "outline")}${install ? btn("install", "Install Bookworm", "Download", "outline") : ""}</section>
  <section class="card pad" id="sarvam"><h2>Sarvam & voices</h2>${user ? `<form id="keyform"><label>${user.hasKey ? "Key saved · Replace your key" : "Sarvam API key"}<input name="key" autocomplete="off" type="password" required placeholder="Paste API key"></label><div class="row"><button class="primary">Save key</button>${user.hasKey ? btn("disconnect", "Remove key", "", "quiet") : '<a href="https://indus.sarvam.ai/key-management" target="_blank" rel="noreferrer">Get a key ↗</a>'}</div></form>` : btn("login", "Sign in to connect", "", "outline")}
- <p>Keys are encrypted on the server. Previews and new narration send text to Sarvam and use your credits.</p>
- ${["hi", "en"].map((l) => `<label>${l === "hi" ? "Hindi" : "English"} narrator<select id="voice-${l}">${choices(Object.fromEntries(voices[l].map((v, i) => [v.id, v.name + (i ? "" : " · Default")])), voice(l).id)}</select></label>${btn("preview:" + l, "Preview voice", "Play", "quiet")}`).join("")}
- <small>Haryanvi is text only. Voice changes apply on your next playback.</small></section>
+ <p>Default starter narration is included. Other voices and private books use your Sarvam credits. Keys are encrypted on the server.</p>
+ <div id="narrators">${narrators()}</div>
+ <small>Voice changes apply on your next playback.</small></section>
  <section id="notifications" class="card pad">${user ? "" : btn("login", "Sign in for reminders", "Bell", "outline")}</section></div>`;
+}
+function narrators() {
+  const options = Object.keys(voices);
+  const visible = [...new Set([state.lang, "hi", "en"])].filter(
+    (l) => voices[l],
+  );
+  const control = (l) =>
+    `<label>${englishNames[l]} narrator<select id="voice-${l}">${choices(Object.fromEntries(voices[l].map((v, i) => [v.id, v.name + (i ? "" : " · Default")])), voice(l).id)}</select></label>${btn("preview:" + l, "Preview voice", "Play", "quiet")}`;
+  return `${!voice(state.lang) ? `<p>${englishNames[state.lang]} is text only.</p>` : ""}${visible.map(control).join("")}<details><summary>More narration languages</summary>${options
+    .filter((l) => !visible.includes(l))
+    .map(control)
+    .join("")}</details>`;
 }
 function render() {
   if (noteTimer) save();
@@ -323,8 +366,19 @@ function render() {
     });
     const play = $("[data-act=listen]");
     if (play) play.ariaLabel = "Play narration";
-  } else if (route === "welcome" && !user) app.innerHTML = welcome();
-  else {
+  } else if (route === "welcome" && !user) {
+    app.innerHTML = welcome();
+    mountPicker($("#welcome-languages"), {
+      value: state.lang,
+      onChange(lang) {
+        stopAudio();
+        state.lang = lang;
+        save();
+        welcomeAudio();
+      },
+    });
+    welcomeAudio();
+  } else {
     const view = { shelf, journey, profile, home };
     if (!Object.hasOwn(view, route)) route = "home";
     app.innerHTML = header() + `<main>${view[route]()}</main>`;
@@ -385,7 +439,13 @@ function playing(on) {
   if (!b) return;
   b.innerHTML =
     icon(on ? "Pause" : "Play") +
-    (previewButton ? (on ? "Stop preview" : "Preview voice") : "");
+    (previewButton
+      ? on
+        ? "Stop preview"
+        : previewButton.dataset.act === "intro"
+          ? "Listen to the welcome"
+          : "Preview voice"
+      : "");
   b.ariaLabel = previewButton ? b.textContent : on ? "Pause" : "Play narration";
   b.title = b.ariaLabel;
 }
@@ -409,7 +469,8 @@ function stopAudio() {
   }
 }
 async function listen(lang, button) {
-  if (!user?.hasKey) {
+  const included = button?.dataset.act === "intro" || bundled(lang, !!button);
+  if (!included && !user?.hasKey) {
     modal(
       "Connect Sarvam",
       `<p>Save your Sarvam key and choose a narrator in Profile. New audio uses your Sarvam credits.</p>${user ? btn("settings", "Open voice settings") : btn("login", "Sign in")}`,
@@ -425,10 +486,7 @@ async function listen(lang, button) {
   stopAudio();
   if (stopping) return;
   previewButton = button;
-  const sample =
-    lang === "hi"
-      ? "हर दिन एक नया विचार, हर पन्ने पर एक नई कहानी।"
-      : "A new thought every day, a new story on every page.";
+  const sample = curated[0].lessons[0][lang];
   const spoken = button ? sample : text(lang);
   if (!spoken || !voice(lang)) return;
   const abort = new AbortController();
@@ -440,7 +498,19 @@ async function listen(lang, button) {
     : "Cancel loading narration";
   try {
     const parts = [];
-    let rest = spoken;
+    let rest = included ? "" : spoken;
+    if (included) {
+      const file = button ? "welcome" : current.id + "-" + idx;
+      const response = await fetch(`/intro/${file}-${lang}.mp3`, {
+        signal: abort.signal,
+      });
+      if (
+        !response.ok ||
+        !response.headers.get("content-type")?.includes("audio")
+      )
+        throw Error("Narration could not load. Reconnect and try again.");
+      parts.push(await response.blob());
+    }
     while (rest) {
       let end = Math.min(rest.length, 2500);
       if (end < rest.length) {
@@ -520,10 +590,19 @@ function finish() {
 function compare() {
   modal(
     "Compare meanings",
-    Object.entries(languages)
+    [
+      ...new Set([
+        state.lang,
+        ...quickLanguages(),
+        ...Object.keys(languages).filter((l) => text(l)),
+      ]),
+    ]
+      .filter((l) => text(l))
+      .slice(0, 3)
+      .map((l) => [l, languageLabels[l]])
       .map(
         ([l, name]) =>
-          `<h3>${name}</h3><p lang="${l === "hr" ? "bgc" : l}">${esc(text(l) || "Translation not generated yet.")}</p>`,
+          `<h3>${name}</h3><p dir="auto" lang="${bcp47(l)}">${esc(text(l))}</p>`,
       )
       .join(""),
   );
@@ -532,7 +611,7 @@ function importBook() {
   if (!user) return login();
   modal(
     "Import a book",
-    `<p>Your files and extracted text are private. Store up to 20 books, each up to 10 MB, 500,000 characters and 3,000 lessons. No scans or protected books.</p><form id="upload"><label>Choose EPUB, PDF, TXT or MD<input type="file" name="file" accept=".epub,.pdf,.txt,.md" required></label><label>Book language<select name="lang">${choices(languages, state.lang)}</select></label><button class="primary">Add to bookshelf</button></form>`,
+    `<p>Your files and extracted text are private. Store up to 20 books, each up to 10 MB, 500,000 characters and 3,000 lessons. No scans or protected books.</p><form id="upload"><label>Choose EPUB, PDF, TXT or MD<input type="file" name="file" accept=".epub,.pdf,.txt,.md" required></label><label>Book language<select name="lang">${choices(languageLabels, state.lang)}</select></label><button class="primary">Add to bookshelf</button></form>`,
   );
   $("#upload input").onchange = () =>
     dialog.querySelector("[role=alert]")?.remove();
@@ -614,9 +693,11 @@ document.addEventListener("submit", async (e) => {
 document.addEventListener("change", (e) => {
   const el = e.target,
     v = el.value;
-  if (el.name === "first") state.lang = v;
-  else if (el.id === "language") state.lang = v;
-  else if (el.id === "theme") {
+  if (el.id === "language") {
+    stopAudio();
+    state.lang = v;
+    $("#narrators").innerHTML = narrators();
+  } else if (el.id === "theme") {
     state.theme = v;
     theme();
   } else if (el.id.startsWith("voice-")) {
@@ -642,6 +723,10 @@ document.addEventListener("input", (e) => {
 async function act(button) {
   const [action, arg] = button.dataset.act.split(":");
   switch (action) {
+    case "intro":
+      return listen(state.lang, button);
+    case "languages":
+      return chooseLanguage();
     case "close":
       return dialog.close();
     case "begin":
@@ -797,7 +882,7 @@ async function act(button) {
       button.disabled = true;
       button.textContent = "Translating…";
       try {
-        const from = l.hi ? "hi" : l.en ? "en" : "hr";
+        const from = Object.keys(languages).find((id) => l[id]);
         const direct = from !== "hr" && state.lang !== "hr";
         const result = await api(direct ? "direct-translate" : "translate", {
           text: l[from],
@@ -847,11 +932,13 @@ async function act(button) {
       return;
     case "continue": {
       stopAudio();
-      const l = { ...lesson(), ...lesson().quiz?.[state.lang] };
+      const quizLang = lesson().quiz?.[state.lang] ? state.lang : "en";
+      const l = { ...lesson(), ...lesson().quiz?.[quizLang] };
       if (!l.question) return finish();
       modal(
-        { hi: "छोटा सवाल", hr: "एक सवाल", en: "Quick check" }[state.lang],
-        `<p lang="${state.lang === "hr" ? "bgc" : state.lang}">${esc(l.question)}</p>${l.choices.map((c, i) => btn("answer:" + i, esc(c), "", "choice")).join("")}`,
+        { hi: "छोटा सवाल", hr: "एक सवाल", en: "Quick check" }[quizLang] ||
+          "Quick check",
+        `<p lang="${bcp47(quizLang)}">${esc(l.question)}</p>${l.choices.map((c, i) => btn("answer:" + i, esc(c), "", "choice")).join("")}`,
       );
       const slot = document.createElement("div");
       dialog.append(slot);
@@ -873,7 +960,7 @@ async function act(button) {
             hi: "दूसरा उत्तर चुनें।",
             hr: "दूसरा जवाब चुनो।",
             en: "Try another answer.",
-          }[state.lang],
+          }[state.lang] || "Try another answer.",
         ),
       );
     case "install":

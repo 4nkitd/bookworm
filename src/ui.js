@@ -64,7 +64,8 @@ export const icon = (name) =>
 export const $ = (selector) => document.querySelector(selector);
 export const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-export const languages = { hi: "हिन्दी", en: "English", hr: "हरियाणवी" };
+import { bcp47 } from "../languages.js";
+export { languages } from "../languages.js";
 export const choices = (list, current) =>
   Object.entries(list)
     .map(
@@ -86,7 +87,7 @@ export const btn = (action, label, ic = "", cls = "primary") => {
   let attrs = "";
   if (type === "filter" || type === "lang")
     attrs = ` aria-pressed="${cls === "selected"}"`;
-  if (type === "lang") attrs += ` lang="${value === "hr" ? "bgc" : value}"`;
+  if (type === "lang") attrs += ` lang="${bcp47(value)}"`;
   return `<button type="button" data-act="${action}" class="${cls}"${attrs}>${ic ? icon(ic) : ""}${label}</button>`;
 };
 export const symbol = (action, label, ic) =>
@@ -95,7 +96,8 @@ export const link = (url, label, ic = "", cls = "primary") => {
   let attrs = "";
   if (cls === "selected") attrs = ' aria-current="page"';
   if (cls === "avatar") attrs = ` aria-label="Profile (${label})"`;
-  if (cls === "pill") attrs = ` aria-label="${label} day streak · View journey"`;
+  if (cls === "pill")
+    attrs = ` aria-label="${label} day streak · View journey"`;
   return `<a href="#${url}" class="${cls}"${attrs}>${ic ? icon(ic) : ""}${label}</a>`;
 };
 export const dialog = $("dialog");

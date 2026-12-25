@@ -12,9 +12,10 @@ python tests/review.py
 python tests/imports.py
 python tests/reader.py
 python tests/google.py
+python tests/intro.py
 ```
 
-`review.py` exercises guest recovery, routing, preferences, localization, install events and pagination. `imports.py` and `reader.py` serve the local `dist/` files through Playwright and use fixture APIs. `google.py` replaces Google Identity Services and the callback API locally. `google.test.mjs` verifies the Worker against a test signing key. None require third-party credentials.
+`review.py` exercises guest recovery, routing, preferences, localization, install events and pagination. `imports.py` and `reader.py` serve the local `dist/` files through Playwright and use fixture APIs. `google.py` replaces Google Identity Services and the callback API locally. `google.test.mjs` verifies the Worker against a test signing key. `intro.py` checks guest playback, offline replay and decoding of all starter MP3s. Its optional `--live` flag reads the deployed public assets (~26 MB) instead of localhost. None require third-party credentials.
 
 Run from the project root with Python 3.10+, Node 22.16+, Bun and a **local** Wrangler instance. The script accepts only a port on `127.0.0.1`. Use local D1 and R2 bindings; never use remote bindings or a proxy to production.
 

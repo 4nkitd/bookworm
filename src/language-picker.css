@@ -1,0 +1,74 @@
+.language-picker {
+  min-width: 0;
+  text-align: left;
+}
+.language-options {
+  max-height: clamp(9rem, 30dvh, 16rem);
+  overflow-y: auto;
+  margin-top: 8px;
+  scrollbar-color: var(--muted) transparent;
+  scrollbar-width: thin;
+}
+.language-options .choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 12px;
+  margin: 0;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.language-options .choice:not(:last-child) {
+  margin-bottom: 6px;
+}
+.language-options small {
+  font-weight: 450;
+  line-height: 1.35;
+}
+.language-mode {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.language-tabs {
+  flex-wrap: wrap;
+  height: auto;
+  gap: 14px;
+  min-height: 46px;
+}
+.language-tabs button {
+  min-height: 44px;
+}
+#narrators details summary {
+  font-weight: 600;
+  color: var(--green);
+  cursor: pointer;
+  margin-bottom: 16px;
+}
+#welcome-audio {
+  margin-top: 8px;
+}
+#welcome-audio button {
+  margin: 0;
+}
+.intro {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 800px) {
+  .welcome .scene {
+    height: clamp(125px, 21dvh, 220px);
+  }
+  .intro {
+    width: 90%;
+  }
+  .intro .language-options {
+    max-height: clamp(130px, 24dvh, 225px);
+  }
+  .reader .language-tabs {
+    gap: 12px;
+  }
+  .reader .language-tabs button {
+    font-size: 14px;
+  }
+}

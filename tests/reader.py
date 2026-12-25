@@ -22,7 +22,7 @@ def reader(page, build):
         if not path.startswith('/api/'):
             return route.fulfill(path=build / (path[1:] or 'index.html'))
         if path == '/api/me':
-            return route.fulfill(json={'email': 'reader@example.test', 'hasKey': True, 'state': {'lang': 'en'}})
+            return route.fulfill(json={'email': 'reader@example.test', 'hasKey': True, 'state': {'lang': 'en','voices':{'hi':'anand_hi_documentary','en':'aditi_en_stories'}}})
         if path == '/api/books':
             return route.fulfill(json={'books': []})
         if path == '/api/speech':
