@@ -221,6 +221,17 @@ function render() {
   if (!Number.isInteger(idx) || !current.lessons[idx]) idx = 0;
   if (route === "resume") route = "read";
   if (route === "read") {
+    if(uploads.includes(current)&&!Object.keys(languages).some(l=>lesson()[l])){
+      const book=current;
+      app.innerHTML='<main role="status">Opening your book…</main>';
+      api('books/'+book.id).then(data=>{
+        book.lessons=data.lessons;
+        if(current===book&&route==='read')render();
+      }).catch(()=>{
+        if(current===book&&route==='read')app.innerHTML=`<main><p>This book could not load. Check your connection.</p>${link('shelf','Back to bookshelf')}</main>`;
+      });
+      return;
+    }
     state.last = { book: current.id, index: idx };
     state.welcomed = true;
     save();

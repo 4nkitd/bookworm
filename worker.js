@@ -259,6 +259,10 @@ function parseBook(raw) {
   return { id: crypto.randomUUID(), title, subtitle, lessons: entries };
 }
 
+function summarize({id,title,subtitle,lessons}) {
+  return {id,title,subtitle,lessons:lessons.map(({title,reference})=>({title,reference}))};
+}
+
 async function importBook(request, env, accountId) {
   const form = await readUpload(request);
   const file = form.get('file');
@@ -273,6 +277,8 @@ async function importBook(request, env, accountId) {
   try {
     await env.PRIVATE.put(`${path}/original`, file);
     await env.PRIVATE.put(`${path}/book.json`, JSON.stringify(book));
+    await env.DB.prepare('INSERT INTO book_summaries (book_id,summary) VALUES (?,?)')
+      .bind(book.id,JSON.stringify(summarize(book))).run();
   } catch (error) {
     await env.DB.prepare('DELETE FROM books WHERE id=?').bind(book.id).run();
     await env.PRIVATE.delete([`${path}/original`, `${path}/book.json`]);
@@ -282,7 +288,8 @@ async function importBook(request, env, accountId) {
 }
 
 async function listBooks(env, accountId) {
-  const { results } = await env.DB.prepare('SELECT id FROM books WHERE account_id = ? ORDER BY rowid').bind(accountId).all();
+  const { results } = await env.DB.prepare(`SELECT id,summary FROM books b LEFT JOIN book_summaries ON book_id=b.id
+    WHERE account_id = ? ORDER BY b.rowid`).bind(accountId).all();
   let index = 0;
   let first = true;
   const stream = new ReadableStream({
@@ -291,11 +298,14 @@ async function listBooks(env, accountId) {
     },
     async pull(controller) {
       while (index < results.length) {
-        const { id } = results[index++];
-        const object = await env.PRIVATE.get(`books/${accountId}/${id}/book.json`);
-        if (!object) continue;
+        let { id,summary } = results[index++];
+        if (!summary) {
+          const object = await env.PRIVATE.get(`books/${accountId}/${id}/book.json`);
+          if (!object) continue;
+          summary=JSON.stringify(summarize(await object.json()));
+        }
         if (!first) controller.enqueue(encoder.encode(','));
-        controller.enqueue(new Uint8Array(await object.arrayBuffer()));
+        controller.enqueue(encoder.encode(summary));
         first = false;
         return;
       }
@@ -333,7 +343,7 @@ async function api(request, env, url) {
     if (hash) await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(hash).run();
     return json({ ok: true }, 200, '');
   }
-  const bookId = route.match(/^DELETE \/api\/books\/([^/]+)$/)?.[1];
+  const bookId = route.match(/^(?:GET|DELETE) \/api\/books\/([a-f0-9-]{36})$/)?.[1];
   const study = /^POST \/api\/(explain|direct-translate|assess|transcribe|dictate)$/.test(route);
   const usesSarvam = study || route === 'POST /api/speech' || route === 'POST /api/translate';
   if (!bookId && !usesSarvam && url.pathname !== '/api/reminders' &&
@@ -350,6 +360,11 @@ async function api(request, env, url) {
   if (url.pathname === '/api/reminders') return reminders(request, env, account.id);
   if (route === 'GET /api/books') return listBooks(env, account.id);
   if (route === 'POST /api/books') return importBook(request, env, account.id);
+  if (bookId && request.method==='GET') {
+    const object=await env.PRIVATE.get(`books/${account.id}/${bookId}/book.json`);
+    if(!object)fail(404,'Book not found');
+    return new Response(object.body,{headers:{'Content-Type':'application/json','Cache-Control':'private, no-store'}});
+  }
   if (bookId) return deleteBook(env, account.id, bookId);
 
   if (usesSarvam && !account.sarvam_key) fail(400, 'Save a Sarvam key first');

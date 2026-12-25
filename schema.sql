@@ -22,3 +22,8 @@ CREATE TABLE IF NOT EXISTS books (
 );
 
 CREATE INDEX IF NOT EXISTS books_owner ON books(account_id);
+
+CREATE TABLE IF NOT EXISTS book_summaries (
+  book_id TEXT PRIMARY KEY REFERENCES books(id) ON DELETE CASCADE,
+  summary TEXT NOT NULL
+);
