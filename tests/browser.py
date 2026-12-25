@@ -1,0 +1,167 @@
+import argparse
+import io
+import sys
+import wave
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def silent_wav():
+    buffer = io.BytesIO()
+    with wave.open(buffer, 'wb') as audio:
+        audio.setparams((1, 2, 8000, 0, 'NONE', ''))
+        audio.writeframes(bytes(160000))
+    return buffer.getvalue()
+
+
+def smoke(context, origin):
+    errors = []
+    speech = []
+    wav = silent_wav()
+
+    def intercept(route):
+        request = route.request
+        path = urlsplit(request.url).path
+        if not request.url.startswith(origin) or path == '/api/translate':
+            errors.append(f'Blocked request: {request.url}')
+            route.abort()
+        elif path == '/api/speech':
+            speech.append(request.post_data_json)
+            route.fulfill(body=wav, content_type='audio/wav')
+        else:
+            route.continue_()
+
+    context.route('**/*', intercept)
+    page = context.new_page()
+    page.set_default_timeout(10000)
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('dialog', lambda dialog: dialog.accept())
+    loc = page.locator
+    email = f'{uuid4().hex[:12]}@example.test'
+    password = uuid4().hex
+
+    def action(name):
+        return loc(f'[data-act="{name}"]:visible').first
+
+    def navigate(tab):
+        loc(f'nav a[href="#{tab}"]').click()
+        expect(loc(f'nav .selected[href="#{tab}"]')).to_be_visible()
+
+    def authenticate(mode):
+        action(mode).click()
+        loc('#auth [name=email]').fill(email)
+        loc('#auth [name=password]').fill(password)
+        loc('#auth button').click()
+        expect(loc('#keyform')).to_be_visible()
+        expect(page.get_by_text(email, exact=True)).to_be_visible()
+
+    def check_width():
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
+
+    with page.expect_response(origin + 'books.json') as catalog:
+        page.goto(origin)
+    lessons = next(b for b in catalog.value.json() if b['id'] == 'gita')['lessons']
+    first = lessons[0]
+    action('begin').click()
+    expect(loc('.passage')).to_have_text(first['hi'])
+    action('lang:en').click()
+    expect(loc('.passage')).to_have_text(first['en'])
+    action('light').click()
+    action('mark').click()
+    action('compare').click()
+    expect(loc('dialog [lang=hi]')).to_have_text(first['hi'])
+    action('close').click()
+    page.reload()
+    expect(loc('html.night [aria-label="Remove bookmark"]')).to_be_visible()
+    action('continue').click()
+    correct = first['answer']
+    wrong = action(f"answer:{(correct + 1) % len(first['choices'])}")
+    wrong.click()
+    expect(wrong).to_be_disabled()
+    expect(loc('dialog [role=alert]')).to_have_text('Try another answer.')
+    action(f'answer:{correct}').click()
+    expect(loc('.reward')).to_contain_text('10 XP earned so far')
+
+    authenticate('register')
+    expect(loc('#voice-hi')).to_have_value('simran_hi_narration')
+    expect(loc('#voice-en')).to_have_value('shubh_en_audiobook')
+    loc('#voice-hi').select_option('roopa_hi_narration')
+    loc('#voice-en').select_option('aditi_en_stories')
+    loc('#keyform input').fill('smoke-test-placeholder')
+    loc('#keyform button').click()
+    expect(action('disconnect')).to_be_visible()
+    action('logout').click()
+    expect(loc('.intro')).to_be_visible()
+    authenticate('login')
+    expect(loc('#language')).to_have_value('en')
+    expect(loc('#theme')).to_have_value('night')
+    expect(action('marks')).to_contain_text('1')
+    expect(loc('#voice-hi')).to_have_value('roopa_hi_narration')
+    expect(loc('#voice-en')).to_have_value('aditi_en_stories')
+    action('preview:hi').click()
+    expect(action('preview:hi')).to_have_text('Stop preview')
+    action('preview:hi').click()
+    assert speech[-1]['lang'] == 'hi' and speech[-1]['voice'] == 'roopa_hi_narration'
+
+    navigate('home')
+    expect(loc('.week')).to_contain_text('Daily goal complete')
+    expect(loc('.hero a')).to_have_attribute('href', '#read/gita/1')
+    loc('.hero a').click()
+    action('listen').click()
+    expect(action('listen')).to_have_attribute('aria-label', 'Pause')
+    expect(loc('#seek')).to_be_enabled()
+    action('listen').click()
+    expect(action('listen')).to_have_attribute('aria-label', 'Play narration')
+    assert speech[-1] == {'lang': 'en', 'voice': 'aditi_en_stories', 'text': lessons[1]['en']}
+    loc('.back').click()
+    expect(loc('.summary')).to_contain_text(f'1 of {len(lessons)} lessons complete')
+
+    navigate('shelf')
+    action('import').click()
+    loc('#upload input').set_input_files({
+        'name': 'smoke.md', 'mimeType': 'text/markdown',
+        'buffer': b'# One\nWelcome\n# Two\nGoodbye',
+    })
+    loc('#upload button').click()
+    expect(action('remove')).to_be_visible()
+    page.reload()
+    expect(loc('.node')).to_have_count(2)
+    page.set_viewport_size({'width': 390, 'height': 844})
+    loc('.node').first.click()
+    expect(loc('.passage')).to_contain_text('Welcome')
+    check_width()
+    action('continue').click()
+    expect(loc('.reward')).to_contain_text('20 XP earned so far')
+    loc('dialog a[href="#home"]').click()
+    navigate('journey')
+    expect(loc('.summary')).to_contain_text('1 of 2 lessons complete')
+    action('remove').click()
+    action('filter:My uploads').click()
+    expect(loc('#empty')).to_be_visible()
+    for tab in ('home', 'shelf', 'journey', 'profile'):
+        navigate(tab)
+        check_width()
+    action('disconnect').click()
+    expect(loc('#keyform a')).to_be_visible()
+    action('logout').click()
+    expect(loc('.intro')).to_be_visible()
+    assert not errors, errors
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--port', type=int, default=8787)
+    parser.add_argument('--browser', choices=['msedge', 'chromium'],
+                        default='msedge' if sys.platform == 'win32' else 'chromium')
+    args = parser.parse_args()
+    expect.set_options(timeout=10000)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel='msedge' if args.browser == 'msedge' else None)
+        try:
+            context = browser.new_context(service_workers='block', viewport={'width': 1280, 'height': 900})
+            smoke(context, f'http://127.0.0.1:{args.port}/')
+        finally:
+            browser.close()
+    print('Bookworm browser smoke test passed')
