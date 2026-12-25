@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { build } from 'esbuild';
+import { Miniflare, Response } from 'miniflare';
+import { voices } from './voices.js';
+
+test('private Worker APIs', async t => {
+  const calls = [];
+  const bundle = await build({ entryPoints: ['worker.js'], bundle: true, format: 'esm', write: false });
+  const mf = new Miniflare({
+    modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2025-09-01',
+    d1Databases: ['DB'], r2Buckets: ['PRIVATE'], bindings: { SARVAM_ENCRYPTION_KEY: Buffer.alloc(32).toString('base64') },
+    async outboundService(request) {
+      const data = await request.json();
+      calls.push({ url: request.url, key: request.headers.get('api-subscription-key'), data });
+      if (data.text === 'denied') return new Response('secret error details', { status: 403 });
+      if (data.speaker) return Response.json({ audios: [btoa('ID3a'), btoa('udio')] });
+      return Response.json({ choices: [{ message: { content: 'namaste' }, finish_reason: 'stop' }] });
+    }
+  });
+  t.after(() => mf.dispose());
+  const db = await mf.getD1Database('DB');
+  const bucket = await mf.getR2Bucket('PRIVATE');
+  for (const file of ['schema.sql', 'reminders.sql']) {
+    await db.exec(readFileSync(file, 'utf8').replace(/\s+/g, ' ').replaceAll(';', ';\n'));
+  }
+  async function api(cookie, method, path, data, status = 200) {
+    const headers = cookie ? { cookie } : {};
+    let body;
+    if (data instanceof FormData) {
+      const request = new Request('https://local/', { method, body: data });
+      headers['content-type'] = request.headers.get('content-type');
+      body = await request.arrayBuffer();
+    } else if (data) {
+      headers['content-type'] = 'application/json';
+      body = JSON.stringify(data);
+    }
+    const response = await mf.dispatchFetch(`https://local/api/${path}`, { method, headers, body });
+    if (response.status !== status) assert.fail(`${method} ${path}: ${response.status} ${await response.text()}`);
+    return response;
+  }
+  async function register(email) {
+    const response = await api(null, 'POST', 'register', { email, password: 'password' });
+    assert.deepEqual(await response.json(), { email, state: null, hasKey: false });
+    return response.headers.get('set-cookie').split(';')[0];
+  }
+  for (const path of ['speech', 'translate', 'books', 'reminders']) await api(null, 'POST', path, {}, 401);
+  const a = await register('a@example.com');
+  const b = await register('b@example.com');
+  assert.equal((await (await api(a, 'GET', 'reminders')).json()).enabled, false);
+  const speech = { text: 'नमस्ते', lang: 'hi', voice: 'simran_hi_narration' };
+  await api(a, 'POST', 'speech', speech, 400);
+  await api(a, 'PUT', 'key', { key: 'key-a' });
+  await api(b, 'PUT', 'key', { key: 'key-b' });
+  assert.ok(!(await db.prepare('SELECT sarvam_key FROM accounts WHERE id=1').first()).sarvam_key.includes('key-a'));
+  await api(a, 'POST', 'speech', { ...speech, lang: 'en' }, 400);
+  await api(a, 'POST', 'translate', { text: 'test', lang: 'fr' }, 400);
+  assert.equal(calls.length, 0);
+  for (const cookie of [a, a, b]) {
+    const response = await api(cookie, 'POST', 'speech', speech);
+    assert.equal(response.headers.get('content-type'), 'audio/mpeg');
+    assert.equal(await response.text(), 'ID3audio');
+  }
+  assert.deepEqual(calls.map(call => call.key), ['key-a', 'key-b']);
+  assert.equal(calls[0].url, 'https://api.sarvam.ai/text-to-speech');
+  assert.deepEqual(calls[0].data, { speaker: speech.voice, text: speech.text, language_code: 'hi-IN', model: 'bulbul:v4-flash', output_audio_codec: 'mp3' });
+  await api(a, 'POST', 'speech', { ...speech, voice: voices.hi[1].id });
+  await api(a, 'POST', 'speech', { ...speech, text: 'hello' });
+  assert.equal(calls.length, 4);
+  const denied = await api(a, 'POST', 'speech', { ...speech, text: 'denied' }, 403);
+  assert.doesNotMatch(await denied.text(), /secret/);
+  const translation = await api(a, 'POST', 'translate', { text: speech.text, lang: 'hr' });
+  assert.deepEqual(await translation.json(), { text: 'namaste' });
+  assert.equal(calls.at(-1).url, 'https://api.sarvam.ai/v2/chat/completions');
+  assert.equal(calls.at(-1).data.model, 'deepseekv4.1-flash-1214');
+  assert.match(calls.at(-1).data.messages[0].content, /Haryanvi in Devanagari/);
+  const previous = calls.length;
+  await api(a, 'POST', 'translate', { text: speech.text, lang: 'hr' });
+  assert.equal(calls.length, previous);
+  await api(a, 'PUT', 'key', { key: '' });
+  await api(a, 'POST', 'speech', speech, 400);
+
+  const lesson = { title: 'One', reference: '1', en: 'hello' };
+  const book = { title: 'Book', subtitle: '', lessons: [lesson] };
+  function upload(lessons, file = 'original') {
+    const form = new FormData();
+    form.set('file', new Blob([file]), 'book.txt');
+    form.set('book', JSON.stringify({ ...book, lessons }));
+    return form;
+  }
+  await api(a, 'POST', 'books', upload([{ ...lesson, hi: 'नमस्ते' }]), 400);
+  await api(a, 'POST', 'books', upload([{ ...lesson, en: 'x'.repeat(2501) }]), 413);
+  const full = Array(200).fill({ ...lesson, en: 'क'.repeat(2500) });
+  await api(a, 'POST', 'books', upload([...full, lesson]), 413);
+  await api(a, 'POST', 'books', upload([lesson], new Uint8Array(10 * 1024 * 1024 + 1)), 413);
+  const { book: saved } = await (await api(a, 'POST', 'books', upload(book.lessons))).json();
+  assert.ok(saved.id);
+  assert.deepEqual(saved, { ...book, id: saved.id });
+  assert.equal(await (await bucket.get(`books/1/${saved.id}/original`)).text(), 'original');
+  assert.deepEqual(await (await api(a, 'GET', 'books')).json(), { books: [saved] });
+  assert.deepEqual(await (await api(b, 'GET', 'books')).json(), { books: [] });
+  await api(b, 'DELETE', `books/${saved.id}`, null, 404);
+  const max = await api(a, 'POST', 'books', upload(full, new Uint8Array(10 * 1024 * 1024)));
+  const { book: large } = await max.json();
+  const { books } = await (await api(a, 'GET', 'books')).json();
+  assert.deepEqual(books.map(book => book.id), [saved.id, large.id]);
+  assert.deepEqual(books[1].lessons, full);
+  await api(a, 'DELETE', `books/${large.id}`);
+  await api(a, 'DELETE', `books/${saved.id}`);
+  assert.equal((await bucket.list({ prefix: 'books/' })).objects.length, 0);
+  assert.deepEqual(await (await api(a, 'GET', 'books')).json(), { books: [] });
+  assert.equal(calls.length, 6);
+});

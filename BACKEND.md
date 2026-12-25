@@ -1,0 +1,51 @@
+# Bookworm backend
+
+`worker.js` runs on Cloudflare Workers with D1 (`DB`), private R2 (`PRIVATE`) and static assets (`ASSETS`). Install the project dependencies and use Wrangler 4 for the commands below. Build the frontend into `./dist` before starting the Worker. Only files in that directory should be public.
+
+## Local setup
+
+1. Initialize the local database from the project root:
+
+   ```sh
+    wrangler d1 execute bookworm --local --file=schema.sql
+    wrangler d1 execute bookworm --local --file=reminders.sql
+   ```
+
+2. To enable Sarvam, generate 32 random bytes as standard base64 with `openssl rand -base64 32`. Put the result in `.dev.vars` in the project root as `SARVAM_ENCRYPTION_KEY="<base64 value>"`. Keep `.dev.vars` and `.wrangler/` out of source control and `dist`. Without this secret, saving or decrypting a key returns 503. Key deletion remains available.
+3. Run `wrangler dev --local-protocol https`. Open the printed HTTPS URL and accept the local certificate if needed. Use the same origin for the UI and API so the browser sends the secure cookie.
+
+Wrangler emulates R2 locally. Run `node --test worker.test.mjs` on Node 22 to exercise the Worker with disposable Miniflare D1 and R2 storage and mocked outbound requests. No Sarvam key or credits are needed.
+
+## Cloudflare setup
+
+1. Run `wrangler login` and `wrangler d1 create bookworm`. Replace the all-zero `database_id` in `wrangler.jsonc` with the returned UUID. Keep the binding name `DB`.
+2. Run both schema commands above with `--remote` in place of `--local`. They can be applied repeatedly. Create the bucket with `wrangler r2 bucket create bookworm-private`. Keep public access disabled, including r2.dev and custom domains. Use a separate bucket for each environment.
+3. For key storage, generate a separate production secret and enter it at the `wrangler secret put SARVAM_ENCRYPTION_KEY` prompt for the `bookworm` Worker. This command can create or update a live Worker. Keep a secure backup. Replacing the secret requires re-encrypting saved values or asking users to re-enter their keys.
+4. Before public use, configure Cloudflare rate limiting for login, registration, uploads and paid APIs. Check the plan's CPU budget for password hashing and subrequest limit for library reads (one R2 read per book). The Worker does not implement throttling or email verification.
+
+## API
+
+Send JSON bodies with `Content-Type: application/json` (1 MiB limit), except for multipart book uploads. Errors return `{ "error": "..." }`. A profile contains `email`, `state` (initially `null`), and `hasKey` (boolean).
+
+| Request | Body | Success |
+| --- | --- | --- |
+| `POST /api/register` | `{email,password}` | Profile and session cookie; duplicate email returns 409 |
+| `POST /api/login` | `{email,password}` | Profile and session cookie |
+| `GET /api/me` | None | Profile |
+| `PUT /api/state` | `{state}` | `{ok:true}`; replaces the account's entire JSON snapshot, last write wins |
+| `PUT /api/key` | `{key}` | `{ok:true,hasKey}`; an empty or whitespace-only string removes the key |
+| `POST /api/logout` | None | `{ok:true}`; revokes the current session and clears its cookie |
+| `POST /api/speech` | `{text,lang,voice}` | Binary `audio/mpeg`; `hi` or `en` with a matching ID from `voices.js` |
+| `POST /api/translate` | `{text,lang}` | `{text}` in Hindi (`hi`), English (`en`) or experimental Haryanvi (`hr`) |
+| `GET /api/books` | None | `{books:[...]}` for this account |
+| `POST /api/books` | Multipart `file` (original) and `book` (JSON string) | `{book}` including its generated UUID |
+| `DELETE /api/books/:id` | None | `{ok:true}`; removes the original and extracted book |
+| `GET`, `PUT`, `DELETE /api/reminders` | Handled by `reminders.js` | Read, register or disable this account's push reminder; cron runs every 15 minutes |
+
+`/api/me`, `/api/state`, and `/api/key` return 401 without a valid session. Emails are trimmed and lowercased. Passwords must be 8–1024 characters. The Worker uses PBKDF2-SHA-256 with 100,000 iterations and a random per-account salt. Sessions last 30 days, use a Secure, HttpOnly, SameSite=Lax `__Host-bookworm` cookie, and store only the token's SHA-256 digest in D1.
+
+Use `/api/key` exclusively for Sarvam credentials. Progress is stored as plain JSON. The Worker trims keys, accepts up to 4096 characters, and stores `base64(iv).base64(ciphertext with tag)` using AES-256-GCM, a fresh 12-byte IV, and UTF-8 `sarvam:<account id>` as authenticated data. The API reports only whether a key is saved.
+
+Speech, translation, books and reminders require a valid session. Only explicit speech and translation requests use a saved key. Both accept up to 2,500 characters. Speech sends the passage unchanged to Sarvam `bulbul:v4-flash` on a cache miss. Private R2 audio is scoped by account and a digest of text, voice, language, model and codec. Translation uses Sarvam `/v2/chat/completions` with `deepseekv4.1-flash-1214`. Translation and uncached speech may consume credits. Deleting a book or key leaves cached audio in place; configure an R2 lifecycle rule on `speech/` for expiration.
+
+The client extracts `{title,subtitle,lessons:[{title,reference,en}]}` before upload. Use exactly one of `en`, `hi`, `hr` per lesson. The original is limited to 10 MiB, the multipart request to 14 MiB, and lesson text to 500,000 characters total and 2,500 per lesson. D1 indexes book IDs by owner. Both the original and the normalized JSON live in private R2. Library responses include extracted books only. Importing or listing books makes no Sarvam requests.

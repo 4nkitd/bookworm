@@ -1,0 +1,24 @@
+{
+  "name": "bookworm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && node precache.js",
+    "local": "wrangler d1 execute bookworm --local --file=schema.sql && wrangler d1 execute bookworm --local --file=reminders.sql",
+    "dev": "npm run build && npm run local && wrangler dev --ip 127.0.0.1 --port 8787"
+  },
+  "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/noto-sans-devanagari": "^5.3.2",
+    "@fontsource/lora": "^5.3.1",
+    "fflate": "^0.8.4",
+    "lucide": "^1.96.0",
+    "pdfjs-dist": "5",
+    "vite": "7"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "wrangler": "4.50.0"
+  }
+}
