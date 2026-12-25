@@ -20,6 +20,29 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   const path = url.pathname === "/index.html" ? "/" : url.pathname;
   if (
+    e.request.method === "GET" &&
+    url.origin === location.origin &&
+    path.startsWith("/intro/") &&
+    path.endsWith(".mp3") &&
+    !e.request.headers.has("range")
+  ) {
+    e.respondWith(
+      (async () => {
+        const cache = await caches.open(version);
+        const found = await cache.match(path);
+        if (found) return found;
+        const response = await fetch(e.request);
+        if (
+          response.status === 200 &&
+          response.headers.get("content-type")?.includes("audio")
+        )
+          await cache.put(path, response.clone()).catch(() => {});
+        return response;
+      })(),
+    );
+    return;
+  }
+  if (
     e.request.method !== "GET" ||
     url.origin !== location.origin ||
     !files.includes(path)

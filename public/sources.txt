@@ -16,3 +16,5 @@ https://github.com/ambuda-org/gretil/blob/master/1_sanskr/tei/sa_IzopaniSad-or-I
 Sanskrit was checked against the listed texts. GRETIL passages were transcribed into Devanagari without Vedic pitch marks. Spacing, punctuation and line breaks were normalized. Verse numbers appear separately.
 
 The Hindi, English and Haryanvi renderings are original, AI-generated learning paraphrases. They are unreviewed by language specialists or Sanskrit scholars. Interpretations vary, particularly for Isha Upanishad 1. The questions and answers follow these paraphrases.
+
+The additional regional-language study renderings were generated from the English paraphrases with Sarvam 105B. These are unreviewed learning aids. Sindhi text uses Devanagari. Default audio is generated with Sarvam Bulbul v4 Flash in 11 languages and narrates the study renderings, not the Sanskrit originals. Quizzes are available in English, Hindi and Haryanvi; other languages use English questions.
