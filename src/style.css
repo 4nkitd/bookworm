@@ -381,7 +381,7 @@ dialog {
   width: 58%;
   object-fit: cover;
   object-position: 75%;
-  mask-image: linear-gradient(90deg, transparent, black 34%);
+  mask-image: linear-gradient(90deg, transparent, #0003 16%, black 40%);
 }
 .hero > div {
   position: relative;
@@ -392,6 +392,7 @@ dialog {
   margin: 12px 0 4px;
 }
 .hero p {
+  color: var(--ink);
   margin: 4px 0 22px;
 }
 .hero h1,
@@ -791,6 +792,15 @@ input:not([type="radio"], [type="range"]) {
 .settings .reading-reminders select {
   font-size: 16px;
 }
+input::placeholder {
+  color: var(--muted);
+}
+select,
+input:not([type="radio"], [type="range"]),
+.learning textarea:not(:disabled),
+.settings .reading-reminders select {
+  border-color: color-mix(in srgb, var(--muted) 75%, var(--paper));
+}
 dialog {
   color: inherit;
   width: min(92%, 465px);
@@ -812,11 +822,12 @@ dialog .quiet {
   width: 100%;
 }
 dialog .quiet {
+  min-height: 44px;
   text-align: left;
   overflow-wrap: anywhere;
 }
 dialog [role="alert"] {
-  color: #953a16;
+  color: #792b12;
 }
 .reward {
   text-align: center;
@@ -998,7 +1009,7 @@ dialog [role="alert"] {
   }
   .hero .art {
     width: 92%;
-    mask-image: linear-gradient(90deg, transparent, #0003 55%, black 100%);
+    mask-image: linear-gradient(90deg, transparent, #0003 84%, black);
     object-position: 65%;
   }
   .hero > div {
@@ -1009,7 +1020,6 @@ dialog [role="alert"] {
   }
   .hero p {
     font-size: 13px;
-    color: var(--ink);
     margin-bottom: 30px;
   }
   .tag {
