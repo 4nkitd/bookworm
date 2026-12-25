@@ -348,7 +348,7 @@ async function api(request, env, url) {
   const usesSarvam = study || route === 'POST /api/speech' || route === 'POST /api/translate';
   if (!bookId && !usesSarvam && url.pathname !== '/api/reminders' &&
       !['GET /api/me', 'PUT /api/state', 'PUT /api/key', 'GET /api/books', 'POST /api/books'].includes(route)) fail(404, 'Not found');
-  const columns = route === 'GET /api/me' ? fields : usesSarvam ? 'id, sarvam_key' : 'id';
+  const columns = route === 'GET /api/me' ? fields : usesSarvam ? 'id, sarvam_key' : 'id, email';
   const account = hash && await db.prepare(`SELECT ${columns} FROM accounts
     JOIN sessions ON account_id = id WHERE token_hash = ? AND expires_at > unixepoch()`)
     .bind(hash).first();
@@ -373,9 +373,16 @@ async function api(request, env, url) {
   if (route === 'POST /api/speech') return speech(env, account, input);
   if (route === 'POST /api/translate') return translate(env, account, input);
   if (route === 'PUT /api/state') {
-    if (!Object.hasOwn(input, 'state')) fail(400, 'Missing state');
-    await db.prepare('UPDATE accounts SET progress = ? WHERE id = ?').bind(JSON.stringify(input.state), account.id).run();
-    return json({ ok: true });
+    if (!input.state || typeof input.state!=='object' || Array.isArray(input.state)) fail(400,'Missing state');
+    if(input.email && input.email!==account.email)fail(409,'Account changed');
+    const version=input.revision??input.state._revision??0;
+    if(!Number.isSafeInteger(version)||version<0)fail(400,'Invalid progress revision');
+    const revision=version+1;
+    const updated=await db.prepare(`UPDATE accounts SET progress = ? WHERE id = ?
+      AND coalesce(json_extract(progress, '$._revision'),0) = ? RETURNING id`)
+      .bind(JSON.stringify({...input.state,_revision:revision}),account.id,version).first();
+    if(!updated)fail(409,'Progress has changed');
+    return json({ ok:true,revision });
   }
   if (typeof input.key !== 'string' || input.key.length > 4096) fail(400, 'Invalid key');
   const key = input.key.trim();

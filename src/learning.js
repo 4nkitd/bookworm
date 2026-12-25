@@ -11,7 +11,9 @@ function lifetime(root) {
   });
   observer.observe(document.body, { childList: true, subtree: true });
   signal.addEventListener("abort", () => observer.disconnect());
-  dialog?.addEventListener("close", dispose, { signal });
+  dialog?.addEventListener("close", () => {
+    if (!dialog.open) dispose();
+  }, { signal });
   window.addEventListener(
     "pagehide",
     (event) => {
@@ -130,9 +132,12 @@ function dictation(root, lang, quiz, signal) {
       );
       if (signal.aborted) return;
       if (!text?.trim()) return reset("No speech detected. Try again.");
-      field.value = [field.value.trimEnd(), text.trim()]
+      const combined = [field.value.trimEnd(), text.trim()]
         .filter(Boolean)
         .join(" ");
+      if (combined.length > field.maxLength)
+        return reset(`Transcript exceeds the ${field.maxLength}-character limit. Your text is unchanged. Copy what fits: ${text.trim()}`);
+      field.value = combined;
       field.dispatchEvent(new Event("input", { bubbles: true }));
       reset("Transcript added. You can edit it below.");
       field.focus();
@@ -250,6 +255,7 @@ export function mountAnswer(element, { lesson, lang, hasKey, finish }) {
     feedback.textContent = "";
   };
   check.onclick = async () => {
+    root.closest("dialog")?.querySelector('[role="alert"]')?.remove();
     check.disabled = field.readOnly = true;
     const record = root.querySelector(".learn-voice button");
     if (record) record.disabled = true;

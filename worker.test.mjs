@@ -54,6 +54,11 @@ test('private Worker APIs', async t => {
   for (const path of ['speech', 'translate', 'books', 'reminders','assess','explain','transcribe','dictate','direct-translate']) await api(null, 'POST', path, {}, 401);
   const a = await register('a@example.com');
   const b = await register('b@example.com');
+  assert.equal((await (await api(a,'PUT','state',{state:{lang:'hi'},revision:0})).json()).revision,1);
+  await api(a,'PUT','state',{state:{lang:'en'},revision:0},409);
+  assert.deepEqual((await (await api(a,'GET','me')).json()).state,{lang:'hi',_revision:1});
+  await api(a,'PUT','state',{state:{lang:'en'},revision:1,email:'b@example.com'},409);
+  await api(a,'PUT','state',{state:{lang:'en'},revision:1,email:'a@example.com'});
   assert.equal((await (await api(a, 'GET', 'reminders')).json()).enabled, false);
   const speech = { text: 'नमस्ते', lang: 'hi', voice: 'simran_hi_narration' };
   await api(a, 'POST', 'speech', speech, 400);
