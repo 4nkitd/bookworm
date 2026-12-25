@@ -143,4 +143,4 @@ def run(browser, build):
 
 if __name__ == '__main__':
     with sync_playwright() as p:
-        run(p.chromium.launch(channel='msedge'), Path(sys.argv[1]))
+        run(p.chromium.launch(channel='msedge' if sys.platform=='win32' else None), Path(sys.argv[1] if len(sys.argv)>1 else 'dist'))

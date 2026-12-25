@@ -1250,3 +1250,13 @@ dialog [role="alert"] {
     width: 90%;
   }
 }
+.pages {
+  position: relative;
+  background: var(--sage);
+  padding: 0 6%;
+}
+.pages .quiet {
+  min-height: 44px;
+  font-size: 14px;
+  gap: 3px;
+}

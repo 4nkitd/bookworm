@@ -145,6 +145,7 @@ def smoke(context, origin):
     loc('.node').first.click()
     expect(loc('.passage')).to_contain_text('Welcome')
     action('lang:hi').click()
+    expect(loc('.passage')).to_contain_text('Welcome')
     action('translate').click()
     expect(loc('.passage')).to_have_text('नमस्ते')
     check_width()

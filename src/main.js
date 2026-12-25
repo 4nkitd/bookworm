@@ -53,7 +53,7 @@ const count = (b) => {
   const complete = new Set(state.done);
   return b.lessons.filter((l, i) => complete.has(lid(b, i))).length;
 };
-const percent = (b) => Math.round((count(b) * 100) / b.lessons.length);
+const percent = (b) => Math.floor((count(b) * 100) / b.lessons.length);
 const next = (b) => {
   const complete = new Set(state.done);
   return Math.max(
@@ -149,7 +149,7 @@ function welcome() {
 function home() {
   const b = current,
     l = b.lessons[idx],
-    started = !!state.last;
+    started = state.last?.book === b.id;
   const day = (new Date().getDay() + 6) % 7;
   const name = user
     ? user.email
@@ -187,15 +187,31 @@ function journey() {
   const b = current,
     n = next(b),
     big = b.lessons.length > 12;
+  const size = 30,
+    total = b.lessons.length,
+    completed = new Set(state.done);
+  const requested = Number(location.hash.split("/")[2]);
+  const page =
+    Number.isInteger(requested) && requested >= 0 && requested * size < total
+      ? requested
+      : Math.floor(n / size);
+  const first = page * size,
+    end = Math.min(first + size, total);
+  const pages =
+    total > size
+      ? `<div class="line pages">${page ? link(path(b) + "/" + (page - 1), "Earlier", "ChevronLeft", "quiet") : "<span></span>"}<small>${first + 1}–${end} of ${total}</small>${end < total ? link(path(b) + "/" + (page + 1), "Later", "ChevronRight", "quiet") : "<span></span>"}</div>`
+      : "";
   return `<div class="line"><h1>Your journey</h1>${btn("switch", "Switch book", "LibraryBig", "outline")}</div><div class="journey"><div class="summary">${cover(b)}<div><h2>${esc(b.title)}</h2><p>${esc(b.subtitle)}</p>${bar(percent(b))}<small>${count(b)} of ${b.lessons.length} lessons complete</small>${big && n > 0 ? `<div>${link(lessonUrl(b, n), `Continue at lesson ${n + 1}`, "BookOpen")}</div>` : ""}${uploads.includes(b) ? btn("remove", "Delete book", "Trash2", "quiet") : ""}</div></div>
- <div class="trail ${big ? "long" : ""}">${landscape}<div class="nodes">${b.lessons
-   .map((l, i) => {
-     const done = state.done.includes(lid(b, i));
+ <div class="trail ${big ? "long" : ""}">${landscape}${pages}<div class="nodes">${b.lessons
+   .slice(first, end)
+   .map((l, offset) => {
+     const i = first + offset,
+       done = completed.has(lid(b, i));
      return `<a class="node ${i === n ? "next" : ""}" href="#${lessonUrl(b, i)}"><span class="dot ${done || i === n ? "done" : ""}">${icon(done ? "Check" : i === n ? "Headphones" : i === b.lessons.length - 1 ? "Star" : "BookOpen")}</span><span>${esc(l.title)}${i === n ? `<strong>${done ? "Review" : "Start"} →</strong>` : ""}</span></a>`;
    })
    .join(
      "",
-   )}</div>${big ? "" : '<img class="buddy" src="/worm.svg" alt="">'}</div></div>`;
+   )}</div>${pages}${big ? "" : '<img class="buddy" src="/worm.svg" alt="">'}</div></div>`;
 }
 const lesson = () => current.lessons[idx];
 const key = () => lid(current, idx);
@@ -203,6 +219,7 @@ const text = (l) => lesson()[l] || state.translations[key() + ":" + l];
 function reader() {
   const l = lesson(),
     lang = state.lang,
+    original = Object.keys(languages).find((id) => l[id]),
     marked = state.marks.includes(key());
   return `<header><div class="wrap line">${link(path(current), esc(current.title), "ChevronLeft", "back")}${bar(((idx + 1) * 100) / current.lessons.length)}<div class="row">${symbol("light", "Toggle Night Light", "LampDesk")}${symbol("mark", marked ? "Remove bookmark" : "Bookmark", "Bookmark")}${symbol("settings", "Voice and reading settings", "Settings2")}</div></div></header>
  <main class="reader"><div class="split"><article><div class="tag">${esc(l.reference)}</div><h1>${esc(l.title)}</h1>${l.sanskrit ? `<p class="source" lang="sa">${esc(l.sanskrit)}</p>` : ""}
@@ -211,7 +228,7 @@ function reader() {
      btn("lang:" + id, label, "", lang === id ? "selected" : ""),
    )
    .join("")}</div>
- ${text(lang) ? `<div class="passage" lang="${lang === "hr" ? "bgc" : lang}">${esc(text(lang))}</div>` : btn("translate", "Translate to " + languages[lang], "Languages")}
+  ${text(lang) ? `<div class="passage" lang="${lang === "hr" ? "bgc" : lang}">${esc(text(lang))}</div>` : `<small>Original · ${languages[original]}</small><div class="passage" lang="${original === "hr" ? "bgc" : original}">${esc(l[original])}</div><p>${btn("translate", "Translate to " + languages[lang], "Languages")}</p>`}
  ${btn("compare", "Compare meanings", "Languages", "compare")}${l.sanskrit ? '<a class="sources" href="/sources.txt" target="_blank">Study renderings · Sources ↗</a>' : ""}</article>
  <aside class="card player">${landscape}<div class="pad">${voice(lang) && text(lang) ? `<div class="line"><b>${esc(voice(lang).name)}</b>${btn("settings", "Change", "", "quiet")}</div><input aria-label="Audio position" id="seek" type="range" min="0" max="100" value="0" disabled><div class="line"><small id="elapsed">0:00</small><small id="length">–:––</small></div><div class="line controls">${btn("speed", "1×", "", "")}${symbol("rewind", "Back 10 seconds", "RotateCcw")}${btn("listen", "", "Play")}${symbol("forward", "Forward 10 seconds", "RotateCw")}${symbol("mute", "Mute audio", "Volume2")}</div><small>${user?.hasKey ? "New audio uses Sarvam credits." : "Connect Sarvam in Profile to listen."}</small>` : `<p>${lang === "hr" ? "Haryanvi is available for reading only. Choose Hindi or English for audio." : "Translate this passage first to listen."}</p>`}</div></aside></div>
  <div class="line bottom"><small>${idx + 1} of ${current.lessons.length} lessons</small>${btn("continue", l.question ? "Continue →" : "Finish lesson")}</div></main>`;
@@ -484,12 +501,17 @@ function finish() {
     ...state.activity,
     { day: date(), hour: new Date().getHours() },
   ].slice(-90);
-  const last = idx + 1 === current.lessons.length;
-  state.last = { book: current.id, index: last ? next(current) : idx + 1 };
+  const complete = count(current) === current.lessons.length;
+  const following =
+    idx + 1 < current.lessons.length &&
+    !state.done.includes(lid(current, idx + 1))
+      ? idx + 1
+      : next(current);
+  state.last = { book: current.id, index: following };
   save();
   modal(
     "Lesson complete",
-    `<div class="reward"><img src="/worm.svg" alt=""><h3>${fresh ? "+10 XP · " : ""}${streak()} day streak</h3><p>${state.done.length * 10} XP earned so far</p>${bar(percent(current))}</div>${last ? link(path(current), "View journey") : link(lessonUrl(current, idx + 1), "Next lesson →")}${user ? link("home", "Back home", "", "quiet") : btn("register", "Save progress with an account", "", "quiet")}`,
+    `<div class="reward"><img src="/worm.svg" alt=""><h3>${fresh ? "+10 XP · " : ""}${streak()} day streak</h3><p>${state.done.length * 10} XP earned so far</p>${bar(percent(current))}</div>${complete ? link(path(current), "View journey") : link(lessonUrl(current, following), "Next lesson →")}${user ? link("home", "Back home", "", "quiet") : btn("register", "Save progress with an account", "", "quiet")}`,
   );
 }
 function compare() {
@@ -807,7 +829,7 @@ async function act(button) {
     case "mute": {
       const muted = button.ariaPressed !== "true";
       button.ariaPressed = String(muted);
-      button.title = muted ? "Unmute audio" : "Mute audio";
+      button.ariaLabel = button.title = muted ? "Unmute audio" : "Mute audio";
       button.style.opacity = muted ? 0.45 : 1;
       if (audio) audio.muted = muted;
       return;

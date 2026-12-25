@@ -375,7 +375,13 @@ async function api(request, env, url) {
   if (route === 'PUT /api/state') {
     if (!input.state || typeof input.state!=='object' || Array.isArray(input.state)) fail(400,'Missing state');
     if(input.email && input.email!==account.email)fail(409,'Account changed');
-    const version=input.revision??input.state._revision??0;
+    if(!Object.hasOwn(input,'revision')){
+      await db.prepare(`UPDATE accounts SET progress = json_set(?, '$._revision',
+        coalesce(json_extract(progress, '$._revision'),0)+1) WHERE id = ?`)
+        .bind(JSON.stringify(input.state),account.id).run();
+      return json({ok:true});
+    }
+    const version=input.revision;
     if(!Number.isSafeInteger(version)||version<0)fail(400,'Invalid progress revision');
     const revision=version+1;
     const updated=await db.prepare(`UPDATE accounts SET progress = ? WHERE id = ?

@@ -59,6 +59,9 @@ test('private Worker APIs', async t => {
   assert.deepEqual((await (await api(a,'GET','me')).json()).state,{lang:'hi',_revision:1});
   await api(a,'PUT','state',{state:{lang:'en'},revision:1,email:'b@example.com'},409);
   await api(a,'PUT','state',{state:{lang:'en'},revision:1,email:'a@example.com'});
+  await api(b,'PUT','state',{state:{theme:'night'}});
+  await api(b,'PUT','state',{state:{theme:'day'}});
+  assert.deepEqual((await (await api(b,'GET','me')).json()).state,{theme:'day',_revision:2});
   assert.equal((await (await api(a, 'GET', 'reminders')).json()).enabled, false);
   const speech = { text: 'नमस्ते', lang: 'hi', voice: 'simran_hi_narration' };
   await api(a, 'POST', 'speech', speech, 400);
