@@ -24,9 +24,16 @@ def smoke(context, origin):
     def intercept(route):
         request = route.request
         path = urlsplit(request.url).path
-        if not request.url.startswith(origin) or path == '/api/translate':
+        if not request.url.startswith(origin) or path in ('/api/translate','/api/transcribe','/api/dictate'):
             errors.append(f'Blocked request: {request.url}')
             route.abort()
+        elif path == '/api/explain':
+            route.fulfill(json={'text':'An explanation for practice.'})
+        elif path == '/api/assess':
+            route.fulfill(json={'correct':True,'confidence':0.98})
+        elif path == '/api/direct-translate':
+            assert request.post_data_json['from']=='en'
+            route.fulfill(json={'text':'नमस्ते'})
         elif path == '/api/speech':
             speech.append(request.post_data_json)
             route.fulfill(body=wav, content_type='audio/wav')
@@ -70,10 +77,13 @@ def smoke(context, origin):
     expect(loc('.passage')).to_have_text(first['en'])
     action('light').click()
     action('mark').click()
+    loc('.learn-note summary').click()
+    loc('.learn-note textarea').fill('Reflect on action')
     action('compare').click()
     expect(loc('dialog [lang=hi]')).to_have_text(first['hi'])
     action('close').click()
     page.reload()
+    expect(loc('.learn-note textarea')).to_have_value('Reflect on action')
     expect(loc('html.night [aria-label="Remove bookmark"]')).to_be_visible()
     action('continue').click()
     correct = first['answer']
@@ -109,6 +119,9 @@ def smoke(context, origin):
     expect(loc('.week')).to_contain_text('Daily goal complete')
     expect(loc('.hero a')).to_have_attribute('href', '#read/gita/1')
     loc('.hero a').click()
+    page.get_by_text('Explain this passage', exact=True).click()
+    page.get_by_text('Get explanation', exact=True).click()
+    expect(loc('.learn-result')).to_have_text('An explanation for practice.')
     action('listen').click()
     expect(action('listen')).to_have_attribute('aria-label', 'Pause')
     expect(loc('#seek')).to_be_enabled()
@@ -131,6 +144,9 @@ def smoke(context, origin):
     page.set_viewport_size({'width': 390, 'height': 844})
     loc('.node').first.click()
     expect(loc('.passage')).to_contain_text('Welcome')
+    action('lang:hi').click()
+    action('translate').click()
+    expect(loc('.passage')).to_have_text('नमस्ते')
     check_width()
     action('continue').click()
     expect(loc('.reward')).to_contain_text('20 XP earned so far')
@@ -138,6 +154,16 @@ def smoke(context, origin):
     navigate('journey')
     expect(loc('.summary')).to_contain_text('1 of 2 lessons complete')
     action('remove').click()
+    navigate('home')
+    loc('.hero a').click()
+    action('continue').click()
+    page.get_by_text('Answer in your own words').click()
+    loc('dialog textarea').fill('Practice answer')
+    page.get_by_text('Check answer', exact=True).click()
+    expect(loc('.reward')).to_be_visible()
+    action('close').click()
+    loc('.back').click()
+    navigate('shelf')
     action('filter:My uploads').click()
     expect(loc('#empty')).to_be_visible()
     for tab in ('home', 'shelf', 'journey', 'profile'):

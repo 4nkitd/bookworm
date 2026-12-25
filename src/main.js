@@ -1,6 +1,7 @@
 import "./style.css";
 import { voices } from "../voices.js";
 import { mountReminders } from "./reminders.js";
+import { mountAnswer, mountLearning } from "./learning.js";
 import {
   $,
   esc,
@@ -30,6 +31,7 @@ const defaults = () => ({
   days: [],
   activity: [],
   translations: {},
+  notes: {},
 });
 const local = () => ({
   ...defaults(),
@@ -75,7 +77,10 @@ function streak() {
   while (state.days.includes(date(-n - offset))) n++;
   return n;
 }
+let noteTimer;
 function save() {
+  clearTimeout(noteTimer);
+  noteTimer = undefined;
   if (!user) {
     localStorage.setItem("guest", JSON.stringify(state));
     return;
@@ -202,6 +207,7 @@ function profile() {
  <section id="notifications" class="card pad">${user ? "" : btn("login", "Sign in for reminders", "Bell", "outline")}</section></div>`;
 }
 function render() {
+  if (noteTimer) save();
   stopAudio();
   dialog.close();
   $("#toast").textContent = "";
@@ -219,6 +225,26 @@ function render() {
     state.welcomed = true;
     save();
     app.innerHTML = reader();
+    const tools = document.createElement("div");
+    $(".reader article").append(tools);
+    const entry = key();
+    mountLearning(tools, {
+      lang: state.lang,
+      text: text(state.lang),
+      hasKey: user?.hasKey,
+      openSettings: () => act({ dataset: { act: "settings" } }),
+      getNote: () => state.notes[entry],
+      saveNote(value) {
+        const notes = { ...state.notes, [entry]: value };
+        if (new Blob([JSON.stringify(notes)]).size > 400000)
+          throw new Error("Reflection limit reached");
+        if (!value) delete notes[entry];
+        state.notes = notes;
+        clearTimeout(noteTimer);
+        if (user) noteTimer = setTimeout(save, 600);
+        else save();
+      },
+    });
     const play = $("[data-act=listen]");
     if (play) play.ariaLabel = "Play narration";
   } else if (route === "welcome" && !user) app.innerHTML = welcome();
@@ -496,6 +522,7 @@ async function act(button) {
     case "register":
       return login(action === "register");
     case "logout":
+      if (noteTimer) save();
       await pending;
       await api("logout", {});
       user = null;
@@ -544,6 +571,8 @@ async function act(button) {
           state[k] = state[k].filter((x) => !x.startsWith(removed.id + ":"));
         for (const k in state.translations)
           if (k.startsWith(removed.id + ":")) delete state.translations[k];
+        for (const k in state.notes)
+          if (k.startsWith(removed.id + ":")) delete state.notes[k];
         if (state.last?.book === removed.id) delete state.last;
         save();
         go("shelf");
@@ -599,9 +628,12 @@ async function act(button) {
       button.disabled = true;
       button.textContent = "Translating…";
       try {
-        const result = await api("translate", {
-          text: l.hi || l.en || l.hr,
+        const from = l.hi ? "hi" : l.en ? "en" : "hr";
+        const direct = from !== "hr" && state.lang !== "hr";
+        const result = await api(direct ? "direct-translate" : "translate", {
+          text: l[from],
           lang: state.lang,
+          from,
         });
         if (target === state) {
           state.translations[slot] = result.text;
@@ -643,10 +675,18 @@ async function act(button) {
       stopAudio();
       const l = lesson();
       if (!l.question) return finish();
-      return modal(
+      modal(
         "Quick check",
         `<p>${esc(l.question)}</p>${l.choices.map((c, i) => btn("answer:" + i, esc(c), "", "choice")).join("")}`,
       );
+      const slot = document.createElement("div");
+      dialog.append(slot);
+      return mountAnswer(slot, {
+        lesson: l,
+        lang: state.lang,
+        hasKey: user?.hasKey,
+        finish,
+      });
     }
     case "answer":
       if (Number(arg) === lesson().answer) return finish();
@@ -665,6 +705,9 @@ document.addEventListener("click", (e) => {
 });
 window.addEventListener("beforeinstallprompt", (e) => {
   install = e;
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && noteTimer) save();
 });
 async function start() {
   if ("serviceWorker" in navigator)
