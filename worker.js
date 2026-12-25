@@ -1,6 +1,7 @@
 import { reminders, scheduled } from './reminders.js';
 import { voices } from './voices.js';
 import { learning } from './learning.js';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 const encoder = new TextEncoder();
 const iterations = 100_000;
@@ -200,11 +201,15 @@ async function authenticate(request, db, register) {
     account = await db.prepare(`SELECT ${fields}, salt, password_hash, iterations FROM accounts WHERE email = ?`)
       .bind(email).first();
     const hash = await hashPassword(password, account?.salt ?? base64(random(16)), account?.iterations ?? iterations);
-    if (!account || !crypto.subtle.timingSafeEqual(encoder.encode(hash), encoder.encode(account.password_hash))) {
+    if (!account?.password_hash || !crypto.subtle.timingSafeEqual(encoder.encode(hash), encoder.encode(account.password_hash))) {
       fail(401, 'Invalid email or password');
     }
   }
 
+  return session(db,account);
+}
+
+async function session(db,account) {
   const token = base64(random(32));
   await db.batch([
     db.prepare('DELETE FROM sessions WHERE expires_at <= unixepoch()'),
@@ -212,6 +217,65 @@ async function authenticate(request, db, register) {
       .bind(await tokenHash(token), account.id, lifetime)
   ]);
   return json(profile(account), 200, token);
+}
+
+const googleKeys=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
+const nonceCookie='__Host-bookworm-google';
+function cookie(request,name){
+  const value=request.headers.get('Cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='));
+  return value?.slice(name.length+1);
+}
+
+async function google(request,env,route,hash){
+  const db=env.DB;
+  const clientId=env.GOOGLE_CLIENT_ID;
+  if(!clientId)return route==='POST /api/google/start'?json({available:false}):fail(503,'Google sign-in is unavailable');
+  const linked=hash && await db.prepare(`SELECT id,email,g.subject FROM accounts a
+    JOIN sessions s ON s.account_id=a.id LEFT JOIN google_identities g ON g.account_id=a.id
+    WHERE s.token_hash=? AND s.expires_at>unixepoch()`).bind(hash).first();
+  if(route==='POST /api/google/start'){
+    if(linked?.subject)return json({available:true,connected:true});
+    const nonce=crypto.randomUUID();
+    const result=json({available:true,clientId,nonce});
+    result.headers.append('Set-Cookie',`${nonceCookie}=${nonce}; Path=/; Max-Age=600; Secure; HttpOnly; SameSite=Strict`);
+    return result;
+  }
+  const {credential,link}=await body(request);
+  const nonce=cookie(request,nonceCookie);
+  if(!nonce||typeof credential!=='string'||credential.length>16384)fail(400,'Reopen Google sign-in and try again.');
+  let claims;
+  try{
+    ({payload:claims}=await jwtVerify(credential,googleKeys,{
+      algorithms:['RS256'],issuer:['https://accounts.google.com','accounts.google.com'],audience:clientId,
+      requiredClaims:['exp','iat','sub','email','nonce'],maxTokenAge:'10m'
+    }));
+  }catch{fail(401,'Google sign-in could not be verified. Please try again.');}
+  if(claims.nonce!==nonce||claims.email_verified!==true||typeof claims.email!=='string'||!claims.sub)fail(401,'A verified Google email is required.');
+  const email=claims.email.trim().toLowerCase();
+  let result;
+  if(link===true){
+    if(!linked)fail(401,'Sign in to Bookworm first.');
+    if(linked.email!==email)fail(409,'Choose the Google address that matches your Bookworm email.');
+    const added=await db.prepare('INSERT OR IGNORE INTO google_identities(subject,account_id) VALUES (?,?) RETURNING account_id').bind(claims.sub,linked.id).first();
+    if(!added)fail(409,'This identity is already connected.');
+    result=json({connected:true});
+  }else{
+    if(linked)fail(409,'You are already signed in. Reload this page.');
+    const lookup=()=>db.prepare(`SELECT ${fields} FROM accounts JOIN google_identities ON account_id=id WHERE subject=?`).bind(claims.sub).first();
+    let account=await lookup();
+    if(!account){
+      const salt=base64(random(16));
+      await db.batch([
+        db.prepare(`INSERT OR IGNORE INTO accounts(email,salt,password_hash,iterations) VALUES (?,?,'',?)`).bind(email,salt,iterations),
+        db.prepare(`INSERT INTO google_identities(subject,account_id) SELECT ?,id FROM accounts WHERE email=? AND salt=?`).bind(claims.sub,email,salt)
+      ]);
+      account=await lookup();
+      if(!account)fail(409,'Sign in with your existing password, then connect Google in Profile.');
+    }
+    result=await session(db,account);
+  }
+  result.headers.append('Set-Cookie',`${nonceCookie}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict`);
+  return result;
 }
 
 async function readUpload(request) {
@@ -330,15 +394,16 @@ async function api(request, env, url) {
   const route = `${request.method} ${url.pathname}`;
   const origin = request.headers.get('Origin');
   if (request.method !== 'GET' && origin && origin !== url.origin) fail(403, 'Invalid origin');
-  if ((route === 'POST /api/login' || route === 'POST /api/register') && env.AUTH_LIMIT) {
+  if (['POST /api/login','POST /api/register','POST /api/google'].includes(route) && env.AUTH_LIMIT) {
     const key=request.headers.get('CF-Connecting-IP')||'local';
     if (!(await env.AUTH_LIMIT.limit({key})).success) fail(429,'Too many attempts. Try again in a minute.');
   }
   if (route === 'POST /api/register') return authenticate(request, db, true);
   if (route === 'POST /api/login') return authenticate(request, db, false);
 
-  const cookie = request.headers.get('Cookie')?.split(';').map(s => s.trim()).find(s => s.startsWith(`${cookieName}=`));
-  const hash = cookie && await tokenHash(cookie.slice(cookieName.length + 1));
+  const token=cookie(request,cookieName);
+  const hash=token&&await tokenHash(token);
+  if(route==='POST /api/google/start'||route==='POST /api/google')return google(request,env,route,hash);
   if (route === 'POST /api/logout') {
     if (hash) await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(hash).run();
     return json({ ok: true }, 200, '');

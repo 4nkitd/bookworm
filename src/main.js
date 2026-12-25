@@ -3,6 +3,7 @@ import { voices } from "../voices.js";
 import { mountReminders } from "./reminders.js";
 import { mountAnswer, mountLearning } from "./learning.js";
 import { readProgress, progressSync } from "./progress.js";
+import { mountGoogle } from "./google.js";
 import {
   $,
   esc,
@@ -333,6 +334,7 @@ function render() {
       );
   }
   if (route === "profile" && user) {
+    mountGoogle($(".settings section"));
     $(".settings").insertAdjacentHTML(
       "beforebegin",
       `<div id="sync-warning" role="status" hidden>Progress not synced. ${btn("retry-sync", "Retry", "", "quiet")}</div>`,
@@ -362,6 +364,7 @@ function login(register = false) {
     register ? "Join Bookworm" : "Welcome back",
     `<form id="auth" data-mode="${register ? "register" : "login"}"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" minlength="8" autocomplete="${register ? "new" : "current"}-password" placeholder="At least 8 characters" required></label><button class="primary">${register ? "Create account" : "Sign in"}</button></form>${btn(register ? "login" : "register", register ? "Already a member? Sign in" : "New here? Create an account", "", "quiet")}`,
   );
+  mountGoogle($("#auth"), signedIn);
 }
 function error(e) {
   if (e.name === "AbortError") return;
@@ -544,6 +547,25 @@ async function loadBooks() {
       shelfError = "Your private shelf could not load.";
     }
 }
+async function signedIn(profile) {
+  user = profile;
+  sync = progressSync(user, api);
+  state = {
+    ...(user.state ? readProgress(user.state) : state),
+    welcomed: true,
+  };
+  if (!user.state) {
+    save();
+    await pending;
+    if (!unsynced)
+      try {
+        localStorage.removeItem("guest");
+      } catch {}
+  }
+  await loadBooks();
+  dialog.close();
+  go("profile");
+}
 document.addEventListener("submit", async (e) => {
   const form = e.target;
   if (!["upload", "auth", "keyform"].includes(form.id)) return;
@@ -555,23 +577,7 @@ document.addEventListener("submit", async (e) => {
   submit.textContent = "Working…";
   try {
     if (form.id === "auth") {
-      user = await api(form.dataset.mode, Object.fromEntries(data));
-      sync = progressSync(user, api);
-      state = {
-        ...(user.state ? readProgress(user.state) : local()),
-        welcomed: true,
-      };
-      if (!user.state) {
-        save();
-        await pending;
-        if (!unsynced)
-          try {
-            localStorage.removeItem("guest");
-          } catch {}
-      }
-      await loadBooks();
-      dialog.close();
-      go("profile");
+      await signedIn(await api(form.dataset.mode, Object.fromEntries(data)));
     } else if (form.id === "keyform") {
       const key = data.get("key").trim();
       if (!key) throw Error("Enter a key.");

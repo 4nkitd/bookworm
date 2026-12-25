@@ -23,6 +23,12 @@ Wrangler emulates R2 locally. Run `node --test worker.test.mjs` on Node 22 to ex
 3. For key storage, generate a separate production secret and enter it at the `wrangler secret put SARVAM_ENCRYPTION_KEY` prompt for the `bookworm` Worker. This command can create or update a live Worker. Keep a secure backup. Replacing the secret requires re-encrypting saved values or asking users to re-enter their keys.
 4. Rate limits are configured for authentication (12 attempts per IP per minute) and paid APIs plus imports (30 requests per account per minute). Cloudflare counts per location. Check the plan's CPU budget for password hashing and subrequest limit for library reads (one R2 read per book). Each account supports 20 uploads, each with at most 3,000 lessons. Email verification and recovery are not implemented.
 
+## Google sign-in
+
+In [Google Auth Platform](https://console.cloud.google.com/auth/clients), create a Web application client and register `https://bookworm.4nkitd.workers.dev` under Authorized JavaScript origins. Configure the consent screen and audience. For development add `http://localhost` and `http://localhost:8787`. This integration uses the JavaScript callback and needs only a client ID. Set `GOOGLE_CLIENT_ID` in `.dev.vars` locally or `wrangler secret put GOOGLE_CLIENT_ID` on the production Worker. The button stays hidden when unset. Apply `schema.sql` to create `google_identities`.
+
+`POST /api/google/start` supplies the public client ID and a ten-minute browser nonce. `POST /api/google` verifies the Google ID token and returns the same profile and session as email login. Existing password accounts must sign in first, then explicitly connect the matching Google address in Profile. The permanent Google subject identifies returning readers.
+
 ## API
 
 Send JSON bodies with `Content-Type: application/json` (1 MiB limit), except for multipart book uploads. Errors return `{ "error": "..." }`. A profile contains `email`, `state` (initially `null`), and `hasKey` (boolean).
@@ -32,7 +38,7 @@ Send JSON bodies with `Content-Type: application/json` (1 MiB limit), except for
 | `POST /api/register` | `{email,password}` | Profile and session cookie; duplicate email returns 409 |
 | `POST /api/login` | `{email,password}` | Profile and session cookie |
 | `GET /api/me` | None | Profile |
-| `PUT /api/state` | `{state}` | `{ok:true}`; replaces the account's entire JSON snapshot, last write wins |
+| `PUT /api/state` | `{state,email,revision}` | `{ok:true,revision}`; 409 triggers client reconciliation. Legacy `{state}` writes remain last-write-wins. |
 | `PUT /api/key` | `{key}` | `{ok:true,hasKey}`; an empty or whitespace-only string removes the key |
 | `POST /api/logout` | None | `{ok:true}`; revokes the current session and clears its cookie |
 | `POST /api/speech` | `{text,lang,voice}` | Binary `audio/mpeg`; `hi` or `en` with a matching ID from `voices.js` |

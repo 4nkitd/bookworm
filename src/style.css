@@ -1260,3 +1260,11 @@ dialog [role="alert"] {
   font-size: 14px;
   gap: 3px;
 }
+.google-login {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 10px 0;
+  text-align: center;
+  max-width: 100%;
+}
