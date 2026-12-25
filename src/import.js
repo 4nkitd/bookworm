@@ -38,11 +38,19 @@ function plainText(bytes, markdown, add) {
   if (text.includes('\0')) throw new Error('Please choose a UTF-8 text file.')
   let title = ''
   let lines = []
+  let fence = ''
   for (const line of text.split(/\r\n?|\n/)) {
+    const marker = markdown && line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/)
+    if (fence || marker) {
+      if (!fence) fence = marker[1]
+      else if (marker?.[1].startsWith(fence) && !marker[2].trim()) fence = ''
+      lines.push(line)
+      continue
+    }
     const heading = markdown && line.match(/^ {0,3}#{1,6}[ \t]+(.+)/)
     if (heading) {
       add(lines.join('\n'), title)
-      title = heading[1].trim()
+      title = heading[1].replace(/[ \t]+#+[ \t]*$/, '').trim()
       lines = [title]
     } else lines.push(line)
   }
@@ -60,21 +68,31 @@ function xml(bytes) {
 
 function chapterText(body) {
   const parts = []
-  function visit(node, depth) {
+  const chunks = []
+  function flush(pre) {
+    const text = parts.join('')
+    chunks.push(pre ? text : text.replace(/ +/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n'))
+    parts.length = 0
+  }
+  function visit(node, depth, pre = false) {
     if (depth > 128) throw new Error('EPUB markup is too deeply nested.')
     if (node.nodeType === 3 || node.nodeType === 4) {
-      parts.push(node.data.replace(/\s+/g, ' '))
+      parts.push(pre ? node.data : node.data.replace(/\s+/g, ' '))
       return
     }
     if (node.nodeType !== 1 || /^(script|style|svg|noscript|template)$/.test(node.localName) || node.hasAttribute('hidden')) return
     const block = /^(p|div|section|article|h[1-6]|li|blockquote|tr|br|hr|pre)$/.test(node.localName)
     if (block) parts.push('\n')
-    for (const child of node.childNodes) visit(child, depth + 1)
+    const startPre = !pre && node.localName === 'pre'
+    if (startPre) flush(false)
+    for (const child of node.childNodes) visit(child, depth + 1, pre || startPre)
+    if (startPre) flush(true)
     if (block && node.localName !== 'br') parts.push('\n')
     if (/^(td|th)$/.test(node.localName)) parts.push(' ')
   }
   visit(body, 0)
-  return parts.join('').replace(/ +/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+  flush(false)
+  return chunks.join('').trim()
 }
 
 function epub(bytes, book, add) {
@@ -172,11 +190,12 @@ export async function extract(file, lang) {
     text = text.trim()
     let part = 0
     while (text) {
+      if (book.lessons.length >= 3000) throw new Error('Books must contain at most 3,000 lessons.')
       const end = splitPoint(text)
       const number = book.lessons.length + 1
-      const title = heading?.slice(0, 100) || reference || `Lesson ${number}`
+      const title = heading?.slice(0, 100) || reference
       book.lessons.push({
-        title: part ? `${title} · ${part + 1}` : title,
+        title: title ? (part ? `${title} · ${part + 1}` : title) : `Lesson ${number}`,
         reference: reference || `Section ${number}`,
         [lang]: text.slice(0, end).trim(),
       })
