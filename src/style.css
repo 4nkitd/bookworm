@@ -468,10 +468,8 @@ dialog {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--lines);
-  background:
-    linear-gradient(#ffe2ae calc(var(--title-top) + var(--lines) * 1lh), transparent 0) text,
-    linear-gradient(145deg, #975230, #79391d);
-  color: transparent;
+  background: #884428;
+  color: #ffe2ae;
   outline: 1px solid #ffe2ae;
   outline-offset: -10px;
   font: 1.1em/1.25 var(--serif);
@@ -480,6 +478,18 @@ dialog {
   overflow: hidden;
   text-align: center;
   overflow-wrap: anywhere;
+}
+@supports (background-clip: text) and (height: 1lh) {
+  .personal {
+    background-image:
+      linear-gradient(
+        #ffe2ae calc(var(--title-top) + var(--lines) * 1lh),
+        transparent 0
+      ),
+      linear-gradient(145deg, #975230, #79391d);
+    background-clip: text, border-box;
+    color: transparent;
+  }
 }
 .mini .personal,
 .summary .personal {
