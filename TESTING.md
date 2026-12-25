@@ -48,4 +48,4 @@ Success prints `Bookworm browser smoke test passed`. Failures exit nonzero. Each
 - Hindi voice preview and English narration with request payload checks and real browser playback of silent WAV data.
 - Private two-lesson Markdown import, reload, reading, progress and deletion. At 390 × 844 the test checks the reader and all four navigation tabs for horizontal overflow.
 
-Playwright intercepts speech before it reaches Wrangler, blocks translation and external browser requests, and disables service workers so they cannot bypass interception. This test does not exercise offline caching, live speech quality or physical mobile devices.
+Playwright mocks speech, direct translation, explanations and open-ended assessment. It blocks dialect translation, recording uploads and external browser requests, and disables service workers so they cannot bypass interception. This test does not exercise offline caching, live speech quality or physical mobile devices.
