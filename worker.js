@@ -1,5 +1,6 @@
 import { reminders, scheduled } from './reminders.js';
 import { voices } from './voices.js';
+import { learning } from './learning.js';
 
 const encoder = new TextEncoder();
 const iterations = 100_000;
@@ -101,10 +102,12 @@ async function sarvam(env, account, path, payload) {
     fail(503, 'Unable to read saved Sarvam key');
   }
   try {
+    const multipart = payload instanceof FormData;
     const response = await fetch(`https://api.sarvam.ai/${path}`, {
       method: 'POST', redirect: 'manual',
-      headers: { 'Content-Type': 'application/json', 'api-subscription-key': subscription },
-      body: JSON.stringify(payload)
+      headers: { ...(!multipart && { 'Content-Type': 'application/json' }), 'api-subscription-key': subscription },
+      body: multipart ? payload : JSON.stringify(payload),
+      signal: AbortSignal.timeout(60000)
     });
     if ([401, 403].includes(response.status)) fail(403, 'Sarvam rejected the saved key');
     if (response.status === 402) fail(402, 'Insufficient Sarvam credits');
@@ -323,7 +326,8 @@ async function api(request, env, url) {
     return json({ ok: true }, 200, '');
   }
   const bookId = route.match(/^DELETE \/api\/books\/([^/]+)$/)?.[1];
-  const usesSarvam = route === 'POST /api/speech' || route === 'POST /api/translate';
+  const study = /^POST \/api\/(explain|direct-translate|assess|transcribe|dictate)$/.test(route);
+  const usesSarvam = study || route === 'POST /api/speech' || route === 'POST /api/translate';
   if (!bookId && !usesSarvam && url.pathname !== '/api/reminders' &&
       !['GET /api/me', 'PUT /api/state', 'PUT /api/key', 'GET /api/books', 'POST /api/books'].includes(route)) fail(404, 'Not found');
   const columns = route === 'GET /api/me' ? fields : usesSarvam ? 'id, sarvam_key' : 'id';
@@ -337,8 +341,9 @@ async function api(request, env, url) {
   if (route === 'POST /api/books') return importBook(request, env, account.id);
   if (bookId) return deleteBook(env, account.id, bookId);
 
-  const input = await body(request);
   if (usesSarvam && !account.sarvam_key) fail(400, 'Save a Sarvam key first');
+  if (study) return learning(request, env, account, sarvam);
+  const input = await body(request);
   if (route === 'POST /api/speech') return speech(env, account, input);
   if (route === 'POST /api/translate') return translate(env, account, input);
   if (route === 'PUT /api/state') {

@@ -12,6 +12,12 @@ test('private Worker APIs', async t => {
     modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2025-09-01',
     d1Databases: ['DB'], r2Buckets: ['PRIVATE'], bindings: { SARVAM_ENCRYPTION_KEY: Buffer.alloc(32).toString('base64') },
     async outboundService(request) {
+      if (request.headers.get('Content-Type')?.startsWith('multipart/form-data')) {
+        const form = await request.formData();
+        assert.equal(form.get('file').size, 3);
+        assert.equal(request.headers.get('api-subscription-key'), 'key-a');
+        return Response.json({ transcript: 'Spoken response', text: 'Reflection' });
+      }
       const data = await request.json();
       calls.push({ url: request.url, key: request.headers.get('api-subscription-key'), data });
       if (data.text === 'denied') return new Response('secret error details', { status: 403 });
@@ -45,7 +51,7 @@ test('private Worker APIs', async t => {
     assert.deepEqual(await response.json(), { email, state: null, hasKey: false });
     return response.headers.get('set-cookie').split(';')[0];
   }
-  for (const path of ['speech', 'translate', 'books', 'reminders']) await api(null, 'POST', path, {}, 401);
+  for (const path of ['speech', 'translate', 'books', 'reminders','assess','explain','transcribe','dictate','direct-translate']) await api(null, 'POST', path, {}, 401);
   const a = await register('a@example.com');
   const b = await register('b@example.com');
   assert.equal((await (await api(a, 'GET', 'reminders')).json()).enabled, false);
@@ -78,6 +84,11 @@ test('private Worker APIs', async t => {
   const previous = calls.length;
   await api(a, 'POST', 'translate', { text: speech.text, lang: 'hr' });
   assert.equal(calls.length, previous);
+  const recording=new FormData();
+  recording.set('file',new Blob(['abc'],{type:'audio/webm'}),'note.webm');
+  recording.set('lang','hi');
+  assert.deepEqual(await (await api(a,'POST','dictate',recording)).json(),{text:'Reflection'});
+  assert.deepEqual(await (await api(a,'POST','transcribe',recording)).json(),{text:'Spoken response'});
   await api(a, 'PUT', 'key', { key: '' });
   await api(a, 'POST', 'speech', speech, 400);
 
