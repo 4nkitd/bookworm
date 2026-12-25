@@ -18,3 +18,9 @@ Sanskrit was checked against the listed texts. GRETIL passages were transcribed 
 The Hindi, English and Haryanvi renderings are original, AI-generated learning paraphrases. They are unreviewed by language specialists or Sanskrit scholars. Interpretations vary, particularly for Isha Upanishad 1. The questions and answers follow these paraphrases.
 
 The additional regional-language study renderings were generated from the English paraphrases with Sarvam 105B. These are unreviewed learning aids. Sindhi text uses Devanagari. Default audio is generated with Sarvam Bulbul v4 Flash in 11 languages and narrates the study renderings, not the Sanskrit originals. Quizzes are available in English, Hindi and Haryanvi; other languages use English questions.
+
+Full Hindi Bhagavad Gita audiobook (/gita/)
+Bhagavad Gita verse data from readgita.com (https://readgita.com)
+Hindi meanings and chapter titles: https://github.com/anki38/gita-verses-dataset/tree/234a20162a7ec8f723f9a417a87e589153172a97
+Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
+Bookworm added spoken chapter headings, grouped the Hindi meanings into tracks and generated narration using Sarvam Bulbul v4 Flash (Simran). This edition follows the dataset's 700-verse numbering, including 34 verses in chapter 13. It is separate from the introductory study lessons.
