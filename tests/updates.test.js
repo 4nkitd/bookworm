@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { runInNewContext } from "node:vm";
 
 const page = (
@@ -120,50 +121,64 @@ test("offline, timeout, dismissal and navigation while activating never force a 
   }
 });
 
-test("activation preserves public narration even if migration exceeds quota", async () => {
+test("precache includes public shell assets only", async () => {
+  const build = await Bun.file(new URL("../precache.js", import.meta.url)).text();
+  const outputs = {};
+  runInNewContext(build.replace(/^import [^;]+;/gm, ""), {
+    languages: {},
+    createHash,
+    readFileSync: (path) => (path === "dist/books.json" ? "[]" : ""),
+    writeFileSync: (path, value) => (outputs[path] = value),
+    readdirSync: (path) =>
+      path === "dist/assets"
+        ? ["index-a.js", "index-b.css", "font.woff2", "books.json", "audio.mp3"]
+        : ["books.json", "intro/a.json", "gita/b.mp3"],
+  });
+  const { version, files } = runInNewContext(
+    outputs["dist/sw.js"] + "\n({ version, files })",
+  );
+  expect(version).toStartWith("bookworm-shell-");
+  expect([...files]).toEqual([
+    "/", "/privacy", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png",
+    "/worm.svg", "/riverside.svg", "/push.js", "/assets/index-a.js",
+    "/assets/index-b.css", "/assets/font.woff2",
+  ]);
+});
+
+async function worker(keys) {
   const source = await Bun.file(new URL("../sw.js", import.meta.url)).text();
   const origin = "https://example.org";
-  const version = "bookworm-new";
-  const stores = new Map([
-    [
-      "bookworm-old",
-      new Map([
-        ["/intro/a.mp3", "a"],
-        ["/gita/b.mp3", "b"],
-        ["/", "old"],
-      ]),
-    ],
-  ]);
+  const version = "bookworm-shell-new";
+  const stores = new Set(keys);
+  const actions = [];
   const caches = {
-    keys: async () => [...stores.keys()],
+    keys: async () => [...stores],
     delete: (key) => stores.delete(key),
-    match: (path, { cacheName }) => stores.get(cacheName).get(path),
     open: async (key) => {
-      if (!stores.has(key)) stores.set(key, new Map());
-      const store = stores.get(key);
+      stores.add(key);
       return {
-        keys: () =>
-          [...store.keys()].map((path) => ({
-            url: origin + path,
-            pathname: path,
-          })),
-        match: (req) => store.get(req.pathname ?? req),
-        delete: (req) => store.delete(req.pathname),
-        put(req, value) {
-          if (value === "b") throw Error("quota");
-          store.set(req.pathname, value);
+        async addAll(requests) {
+          actions.push(...requests.map((r) => new URL(r.url).pathname));
         },
       };
     },
   };
-  let skips = 0;
   const handlers = {};
   const self = {
     addEventListener: (name, handler) => {
       handlers[name] = handler;
     },
-    clients: { claim() {} },
-    skipWaiting: () => ++skips,
+    clients: {
+      claim: () => actions.push("claim"),
+      matchAll: async () =>
+        ["/#read", "/index.html", "/privacy", "/other", "https://other.org/"].map(
+          (path) => ({
+            url: new URL(path, origin).href,
+            navigate: async (to) => actions.push(`${path} -> ${to}`),
+          }),
+        ),
+    },
+    skipWaiting: () => actions.push("skip"),
   };
   runInNewContext(source, {
     importScripts() {},
@@ -171,22 +186,36 @@ test("activation preserves public narration even if migration exceeds quota", as
     location: { origin },
     self,
     version,
+    files: ["/", "/privacy"],
     URL,
+    Request,
   });
-  const waitUntil = (promise) => promise;
-  await handlers.activate({ waitUntil });
-  expect(skips).toBe(0);
-  handlers.message({ data: { type: "SKIP_WAITING" }, waitUntil });
-  expect(skips).toBe(1);
-  expect([...stores.get("bookworm-audio")]).toEqual([["/intro/a.mp3", "a"]]);
-  for (const path of ["/intro/a.mp3", "/gita/b.mp3"]) {
-    let result;
-    handlers.fetch({
-      request: new Request(origin + path),
-      respondWith: (p) => {
-        result = p;
-      },
-    });
-    expect(await result).toBe(path.at(-5));
+  const event = { waitUntil: (promise) => promise };
+  await handlers.install(event);
+  return { handlers, event, stores, actions };
+}
+
+test("guest caches trigger one automatic migration of Bookworm windows", async () => {
+  for (const keys of [["bookworm-audio"], ["bookworm-old", "bookworm-audio"], ["bookworm-old"]]) {
+    const { handlers, event, stores, actions } = await worker([...keys, "other"]);
+    expect(actions).toEqual(["/", "/privacy", "skip"]);
+    await handlers.activate(event);
+    expect([...stores]).toEqual(["other", "bookworm-shell-new"]);
+    expect(actions.slice(3)).toEqual([
+      "claim",
+      "/#read -> https://example.org/",
+      "/index.html -> https://example.org/",
+    ]);
+    await handlers.activate(event);
+    expect(actions.slice(6)).toEqual(["claim"]);
   }
+});
+
+test("login shell upgrades wait for consent and never navigate clients", async () => {
+  const { handlers, event, actions, stores } = await worker(["bookworm-shell-old"]);
+  expect(actions).toEqual(["/", "/privacy"]);
+  handlers.message({ ...event, data: { type: "SKIP_WAITING" } });
+  await handlers.activate(event);
+  expect(actions).toEqual(["/", "/privacy", "skip", "claim"]);
+  expect([...stores]).toEqual(["bookworm-shell-new"]);
 });

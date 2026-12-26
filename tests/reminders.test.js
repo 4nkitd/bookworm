@@ -94,27 +94,29 @@ async function workerHandlers(self, context = {}) {
   return handlers;
 }
 
-test('activation claims the first tab and serves offline reader URLs from the current cache', async () => {
+test('activation claims the first tab and serves only the offline shell and privacy page', async () => {
   const origin = 'http://127.0.0.1:8787';
   const actions = [];
   const handlers = await workerHandlers({ clients: { claim: () => actions.push('claim') } }, {
-    version: 'bookworm-new', files: ['/', '/books.json'], location: { origin },
+    version: 'bookworm-shell-new', files: ['/', '/privacy'], location: { origin },
     caches: {
-      keys: async () => ['bookworm-old', 'bookworm-new', 'other'],
+      keys: async () => ['bookworm-shell-old', 'bookworm-shell-new', 'other'],
       delete: key => actions.push(key),
       open: async key => ({ match: path => key + path })
     }
   });
   await handlers.activate({ waitUntil: promise => promise });
-  expect(actions).toEqual(['bookworm-old', 'claim']);
+  expect(actions).toEqual(['bookworm-shell-old', 'claim']);
   const request = (url, method = 'GET') => {
     let response;
     handlers.fetch({ request: { url: new URL(url, origin).href, method }, respondWith: p => { response = p; } });
     return response;
   };
-  expect(await request('/index.html#resume')).toBe('bookworm-new/');
-  expect(await request('/books.json?v=1')).toBe('bookworm-new/books.json');
-  expect(request('/api/me')).toBeUndefined();
+  expect(await request('/index.html#resume')).toBe('bookworm-shell-new/');
+  expect(await request('/privacy')).toBe('bookworm-shell-new/privacy');
+  for (const path of ['/books.json?v=1', '/intro/a.mp3', '/gita/b.mp3', '/api/me', '/api/books', '/api/audio']) {
+    expect(request(path)).toBeUndefined();
+  }
   expect(request('/', 'POST')).toBeUndefined();
   expect(request('https://example.org/')).toBeUndefined();
 });

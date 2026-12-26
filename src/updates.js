@@ -20,7 +20,7 @@ export async function registerUpdates() {
   } catch {
     registration = await workers.getRegistration?.().catch(() => undefined);
     if (!registration) {
-      if (!workers.controller) toast("Offline mode unavailable.");
+      if (!workers.controller) toast("The app can’t open offline on this device.");
       return;
     }
   }

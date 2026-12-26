@@ -28,13 +28,19 @@ for (const code of Object.keys(languages)) {
   if (translated) unlinkSync(file);
 }
 writeFileSync("dist/books.json", JSON.stringify(books));
-const files = readdirSync("dist", { recursive: true }).filter(
-  (f) =>
-    /\.(html|js|svg|css|woff2|png|json|webmanifest|txt)$/.test(f) &&
-    f !== "sw.js" &&
-    !f.includes("pdf.worker") &&
-    !/[/\\]pdf-.*\.js$/.test(f),
-);
+const files = [
+  "index.html",
+  "privacy.html",
+  "manifest.webmanifest",
+  "icon-192.png",
+  "icon-512.png",
+  "worm.svg",
+  "riverside.svg",
+  "push.js",
+  ...readdirSync("dist/assets")
+    .filter((f) => /^index-.*\.(js|css)$|\.woff2$/.test(f))
+    .map((f) => `assets/${f}`),
+];
 const hash = createHash("sha256");
 for (const file of files)
   hash.update(file).update(readFileSync("dist/" + file));
@@ -42,10 +48,10 @@ const assets = [
   "/",
   ...files
     .filter((f) => f !== "index.html")
-    .map((f) => "/" + f.replaceAll("\\", "/").replace(/\.html$/, "")),
+    .map((f) => "/" + f.replace(/\.html$/, "")),
 ];
 const code = readFileSync("sw.js", "utf8");
 writeFileSync(
   "dist/sw.js",
-  `const version='bookworm-${hash.update(code).digest("hex").slice(0, 16)}', files=${JSON.stringify(assets)};\n${code}`,
+  `const version='bookworm-shell-${hash.update(code).digest("hex").slice(0, 16)}', files=${JSON.stringify(assets)};\n${code}`,
 );
