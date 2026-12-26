@@ -28,6 +28,7 @@ import {
   RotateCcw,
   RotateCw,
   Download,
+  Share2,
 } from "lucide";
 const icons = {
   House,
@@ -58,6 +59,7 @@ const icons = {
   RotateCcw,
   RotateCw,
   Download,
+  Share2,
 };
 export const icon = (name) =>
   createElement(icons[name], { "aria-hidden": "true" }).outerHTML;

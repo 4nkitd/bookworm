@@ -46,10 +46,48 @@
   margin-bottom: 16px;
 }
 #welcome-audio {
-  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
 }
 #welcome-audio button {
   margin: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#welcome-audio [data-act="first-language"] {
+  flex: 1;
+  min-width: 0;
+  padding-right: 6px;
+}
+#welcome-audio [data-act="first-language"] svg:last-child {
+  width: 15px;
+}
+#welcome-audio .quiet,
+#welcome-audio > small {
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+  font-size: 14px;
+  max-width: 42%;
+}
+#welcome-audio small {
+  font-weight: 450;
+  margin-bottom: 3px;
+}
+@media (max-width: 370px) {
+  #welcome-audio [data-act="first-language"] svg:first-child {
+    display: none;
+  }
+  #welcome-audio .quiet {
+    font-size: 13px;
+    padding-left: 7px;
+    gap: 4px;
+  }
 }
 .intro {
   width: 100%;
@@ -62,13 +100,22 @@
   .intro {
     width: 90%;
   }
-  .intro .language-options {
-    max-height: clamp(130px, 24dvh, 225px);
-  }
   .reader .language-tabs {
     gap: 12px;
   }
   .reader .language-tabs button {
     font-size: 14px;
+  }
+}
+@media (max-width: 800px) and (max-height: 720px) {
+  .welcome .scene {
+    height: 17svh;
+  }
+  .welcome .intro {
+    padding: 16px 0;
+  }
+  .welcome .intro p {
+    font-size: 15px;
+    margin: 8px 0 12px;
   }
 }

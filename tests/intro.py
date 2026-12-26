@@ -11,6 +11,7 @@ def check(browser,origin):
     page.on('request',lambda r:errors.append('Unexpected billing request') if r.url.endswith('/api/speech') else None)
     def action(name):return page.locator(f'[data-act="{name}"]').first
     page.goto(origin)
+    action('first-language').click()
     expect(page.locator('.language-options input')).to_have_count(24)
     codes=page.locator('.language-options input').evaluate_all('items=>items.map(el=>el.value)')
     audio=page.locator('.choice').filter(has_text='Audio + text').locator('input').evaluate_all('items=>items.map(el=>el.value)')
@@ -21,7 +22,7 @@ def check(browser,origin):
       setTimeout(()=>resolve(false),12000);
     })''')
     page.get_by_placeholder('Search languages').fill('Tamil')
-    page.locator('input[value=ta]').check()
+    page.locator('input[value=ta]').click()
     action('intro').click()
     expect(action('intro')).to_have_text('Stop preview')
     action('begin').click()

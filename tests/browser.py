@@ -141,6 +141,7 @@ def smoke(context, origin):
     })
     loc('#upload button').click()
     expect(action('remove')).to_be_visible()
+    expect(loc('[data-act=share-book]')).to_have_count(0)
     page.reload()
     expect(loc('.node')).to_have_count(2)
     page.set_viewport_size({'width': 390, 'height': 844})

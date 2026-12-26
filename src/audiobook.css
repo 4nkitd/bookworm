@@ -143,11 +143,6 @@
     max-height: none;
   }
 }
-.intro a[href="#gita"] {
-  display: flex;
-  width: fit-content;
-  min-height: 44px;
-}
 .ab-jump {
   display: none;
 }

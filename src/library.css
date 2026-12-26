@@ -333,3 +333,23 @@
   border-radius: 16px;
   background: var(--sage);
 }
+.book-tools {
+  gap: 6px;
+}
+@media (max-width: 370px) {
+  .book-top,
+  .book-tools {
+    gap: 2px;
+  }
+  .book-top .return-link {
+    font-size: 14px;
+    gap: 3px;
+  }
+  .book-top .outline {
+    font-size: 13px;
+    padding: 9px 12px;
+  }
+  .book-top .outline svg {
+    display: none;
+  }
+}

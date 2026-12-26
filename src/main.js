@@ -16,6 +16,7 @@ import {
   isPreview,
 } from "./library.js";
 import { mountGoogle } from "./google.js";
+import { registerUpdates } from "./updates.js";
 import { mountAudiobook } from "./audiobook.js";
 import { mountPicker } from "./language-picker.js";
 import { englishNames, bcp47 } from "../languages.js";
@@ -168,27 +169,38 @@ function header() {
  <div class="row tools">${link("journey", streak(), "Flame", "pill")}${symbol("reminders", "Reading reminders", "Bell")}${user ? link("profile", esc(user.email[0].toUpperCase()), "", "avatar") : btn("login", "Sign in", "", "outline")}</div></div></header>`;
 }
 function welcome() {
-  return `<header><div class="wrap line">${logo}${btn("login", "Sign in", "", "outline")}</div></header><div class="welcome"><div class="scene">${landscape}<img src="/worm.svg" class="mascot" alt=""></div><div class="intro"><h1>What language feels like home?</h1><p>Choose a reading language. ${btn("skip", "Browse books →", "", "inline-browse")}</p>
- <div id="welcome-languages"></div><div id="welcome-audio"></div>
-  ${btn("begin", "Try a one-minute lesson", "BookOpen")}<small>Bhagavad Gita · No sign-in needed</small>${link("gita", "Full Gita audiobook · Hindi", "Headphones", "quiet")}</div></div>`;
+  return `<header class="first-header"><div class="wrap line">${logo}<div class="row">${btn("skip", "Bookshelf", "", "inline-browse")}${btn("login", "Sign in", "", "outline")}</div></div></header>
+  <main class="welcome"><div class="scene">${landscape}<img src="/worm.svg" class="mascot" alt=""></div>
+  <div class="intro"><div class="tag">24 languages · 11 with audio</div>
+  <h1>A little reading,<br>every day.</h1>
+  <p>Discover the Bhagavad Gita, Rigveda and Upanishads in short lessons you can read or listen to.</p>
+  <div id="welcome-audio"></div>
+  ${btn("begin", "Try a one-minute lesson", "BookOpen")}
+  <a class="listen-gita" href="#gita"><img src="/gita.svg" alt=""><span><strong>Listen to the Bhagavad Gita</strong><small>Full Hindi audiobook · 1 hr 43 min</small></span>${icon("Play")}</a>
+  <div class="first-footer"><small>Free · No sign-in needed</small><a href="/privacy">Privacy & data</a></div></div></main>`;
 }
 function welcomeAudio() {
   const target = $("#welcome-audio");
-  target.innerHTML = voices[state.lang]
-    ? btn("intro", "Listen to the welcome", "Volume2", "quiet")
-    : "<small>This language is available for reading. Choose an audio language to listen.</small>";
+  target.innerHTML = `<button type="button" data-act="first-language" aria-haspopup="dialog">${icon("Languages")}<span><small>Lesson language</small><bdi lang="${bcp47(state.lang)}">${languages[state.lang]}</bdi>${state.lang === "en" ? "" : " · " + englishNames[state.lang]}</span>${icon("ChevronRight")}</button>${voices[state.lang] ? btn("intro", "Preview", "Volume2", "quiet") : "<small>Text only</small>"}`;
 }
-function chooseLanguage() {
+function chooseLanguage(first = false) {
   modal("Choose a language", '<div id="reader-languages"></div>');
   mountPicker($("#reader-languages"), {
     value: state.lang,
     onChange(code) {
       state.lang = code;
       save();
+      if (first) {
+        dialog.close();
+        welcomeAudio();
+        $("[data-act=first-language]").focus();
+        return;
+      }
       render();
       $(".tabs .selected").focus();
     },
   });
+  $("#reader-languages input[type=search]").focus();
 }
 function home() {
   const b = current,
@@ -254,7 +266,7 @@ function book() {
   const full = b.id === "gita";
   const preview = isPreview(b);
   const from = history.state?.from === "#journey" ? "journey" : "shelf";
-  return `<div class="line book-top">${link(from, from === "journey" ? "Journey" : "Bookshelf", "ChevronLeft", "return-link")}${btn("switch", "Switch book", "LibraryBig", "outline")}</div><div class="journey book-detail"><div class="summary">${cover(b)}<div><span class="format">${format(b)}</span><h2>${esc(b.title)}</h2>
+  return `<div class="line book-top">${link(from, from === "journey" ? "Journey" : "Bookshelf", "ChevronLeft", "return-link")}<div class="row book-tools">${curated.includes(b) ? symbol("share-book", "Share book", "Share2") : ""}${btn("switch", "Switch book", "LibraryBig", "outline")}</div></div><div class="journey book-detail"><div class="summary">${cover(b)}<div><span class="format">${format(b)}</span><h2>${esc(b.title)}</h2>
   ${full ? `<p>18 chapters · 700 verse meanings<br>1 hr 43 min · Free to listen</p>${state.gita ? `${bar(state.gita.percent)}<small>${audioLabel(state.gita)}</small>` : ""}${link("gita", state.gita ? "Resume audiobook" : "Play audiobook", "Headphones")}` : `<p>${esc(b.subtitle)}</p>${big && n > 0 ? link(lessonUrl(b, n), `Continue at lesson ${n + 1}`, "BookOpen", "quiet") : ""}`}
   ${uploads.includes(b) ? btn("remove", "Delete book", "Trash2", "quiet") : ""}</div></div><div class="book-actions"><h2>${full ? "Guided lessons" : preview ? "Preview lessons" : "Your lessons"}</h2><p>${full ? "Five selected passages to read, listen to and discuss." : preview ? "Five selected passages. The complete book is not available yet." : "Read your private book in short sections."}</p><small>${count(b)} of ${b.lessons.length} ${preview ? "preview " : ""}lessons complete</small>${bar(percent(b))}
  <div class="trail ${big ? "long" : ""}">${landscape}${pages}<div class="nodes">${b.lessons
@@ -295,7 +307,8 @@ function profile() {
  <p>Default starter narration is included. Other voices and private books use your Sarvam credits. Keys are encrypted on the server.</p>
  <div id="narrators">${narrators()}</div>
  <small>Voice changes apply on your next playback.</small></section>
- <section id="notifications" class="card pad">${user ? "" : btn("login", "Sign in for reminders", "Bell", "outline")}</section></div>`;
+  <section id="notifications" class="card pad">${user ? "" : btn("login", "Sign in for reminders", "Bell", "outline")}</section></div>
+  <div class="data-tools card pad"><h2>Privacy & data</h2><p>${user ? "Your books and progress are private to your account." : "Guest progress and reflections are kept in this browser."}</p><a class="quiet" href="/privacy">How Bookworm uses your data →</a>${user ? "" : btn("clear-guest", "Clear guest progress", "Trash2", "quiet")}</div>`;
 }
 function narrators() {
   const options = Object.keys(voices);
@@ -333,6 +346,7 @@ function render(autoplay = false) {
   if (route === "resume" && latest && listeningNow(latest, state))
     route = "gita";
   if (route === "gita") {
+    document.title = "Bhagavad Gita · Hindi audiobook · Bookworm";
     app.innerHTML = header() + "<main></main>";
     const owner = state;
     closeAudiobook = mountAudiobook($("main"), {
@@ -353,6 +367,16 @@ function render(autoplay = false) {
     ? decodeURIComponentSafe(id)
     : latest?.id || state.last?.book;
   current = find(requested);
+  document.title =
+    ({
+      shelf: "Bookshelf",
+      home: "Home",
+      book: current?.title,
+      journey: "Your journey",
+      profile: "Profile",
+      read: current?.title,
+      resume: current?.title,
+    }[route] || "Read and listen in your language") + " · Bookworm";
   if (
     !current &&
     ((id && ["read", "book"].includes(route)) ||
@@ -430,15 +454,6 @@ function render(autoplay = false) {
     if (play) play.ariaLabel = "Play narration";
   } else if (route === "welcome" && !user) {
     app.innerHTML = welcome();
-    mountPicker($("#welcome-languages"), {
-      value: state.lang,
-      onChange(lang) {
-        stopAudio();
-        state.lang = lang;
-        save();
-        welcomeAudio();
-      },
-    });
     welcomeAudio();
   } else {
     const view = { shelf, journey, profile, home, book };
@@ -484,6 +499,10 @@ function login(register = false) {
     `<div class="signin-tabs"><button type="button" data-act="login" aria-pressed="${!register}">Sign in</button><button type="button" data-act="register" aria-pressed="${register}">Create account</button></div><form id="auth" data-mode="${register ? "register" : "login"}"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" minlength="8" autocomplete="${register ? "new" : "current"}-password" placeholder="At least 8 characters" required></label><button class="primary">${register ? "Create account" : "Sign in"}</button><small>Sync your books and progress across devices. Free listening stays available as a guest.</small></form>`,
   );
   $("#auth [name=email]").value = email;
+  $("#auth small").insertAdjacentHTML(
+    "beforeend",
+    ' <a class="privacy-link" href="/privacy" target="_blank" rel="noopener">Privacy & data ↗</a>',
+  );
   mountGoogle($("#auth"), signedIn);
 }
 function error(e) {
@@ -509,7 +528,7 @@ function playing(on) {
       ? on
         ? "Stop preview"
         : previewButton.dataset.act === "intro"
-          ? "Listen to the welcome"
+          ? "Preview"
           : "Preview voice"
       : "");
   b.ariaLabel = previewButton ? b.textContent : on ? "Pause" : "Play narration";
@@ -804,6 +823,23 @@ async function act(button) {
   switch (action) {
     case "intro":
       return listen(state.lang, button);
+    case "first-language":
+      stopAudio();
+      return chooseLanguage(true);
+    case "clear-guest":
+      if (
+        !user &&
+        confirm(
+          "Clear your guest reading history, notes, bookmarks and preferences from this browser? This cannot be undone.",
+        )
+      ) {
+        localStorage.removeItem("guest");
+        state = readProgress();
+        return go("welcome");
+      }
+      return;
+    case "reload":
+      return location.reload();
     case "languages":
       return chooseLanguage();
     case "close":
@@ -878,6 +914,29 @@ async function act(button) {
     }
     case "import":
       return importBook();
+    case "share-book": {
+      if (!curated.includes(current)) return;
+      const url = new URL("/#" + path(current), location.origin).href;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: current.title + " · Bookworm", url });
+          return;
+        } catch (e) {
+          if (e.name === "AbortError") return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        toast("Book link copied");
+      } catch {
+        modal(
+          "Share book",
+          `<label>Copy this public link<input type="text" readonly value="${esc(url)}"></label>`,
+        );
+        $("dialog input").select();
+      }
+      return;
+    }
     case "switch":
       return modal(
         "Choose a book",
@@ -1088,7 +1147,7 @@ document.addEventListener("click", (e) => {
         history.replaceState(history.state, "", target);
       else history.pushState({ from: location.hash }, "", target);
     }
-    return render(target === "#gita" && !anchor.closest(".intro"));
+    return render(target === "#gita");
   }
   const button = e.target.closest("[data-act]");
   if (button) act(button).catch(error);
@@ -1109,19 +1168,27 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden && noteTimer) save();
 });
 async function start() {
-  if ("serviceWorker" in navigator)
-    navigator.serviceWorker
-      .register("/sw.js")
-      .catch(() => toast("Offline mode unavailable."));
-  curated = await fetch("/books.json").then((r) => r.json());
-  try {
-    user = await api("me");
+  registerUpdates();
+  const catalog = fetch("/books.json").then((r) => {
+    if (!r.ok) throw Error("Catalog unavailable");
+    return r.json();
+  });
+  const account = api(
+    "me",
+    undefined,
+    "GET",
+    AbortSignal.timeout?.(8000),
+  ).catch((e) => {
+    if (e.status !== 401)
+      storageWarning = "Using guest mode. Account sync is unavailable.";
+    return null;
+  });
+  [curated, user] = await Promise.all([catalog, account]);
+  if (!curated?.length) throw Error("Catalog unavailable");
+  if (user) {
     sync = progressSync(user, api);
     state = { ...readProgress(user.state), welcomed: true };
     await loadBooks();
-  } catch (e) {
-    if (e.status !== 401)
-      storageWarning = "Using guest mode. Account sync is unavailable.";
   }
   window.addEventListener("hashchange", render);
   setInterval(() => {
@@ -1129,7 +1196,6 @@ async function start() {
   }, 60000);
   render();
 }
-start().catch((e) => {
-  app.textContent = "Unable to open Bookworm. Reload to try again.";
-  error(e);
+start().catch(() => {
+  app.innerHTML = `<main class="boot"><img src="/worm.svg" width="66" alt=""><h1>We couldn’t open your bookshelf</h1><p>Check your connection and try again. Your saved progress hasn’t been cleared.</p>${btn("reload", "Try again", "RotateCcw")}</main>`;
 });
