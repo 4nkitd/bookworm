@@ -19,7 +19,8 @@ The meaning is familiar, but the phrasing may sound closer to someone you know. 
 - **Listen to a complete book.** The free Hindi Bhagavad Gita audiobook covers the meanings of all 700 verses across 18 chapters in about 1 hour 43 minutes. Skip to a chapter, change the speed or return to your saved position. No account or API key required. Bhagavad Gita verse data from [readgita.com](https://readgita.com), adapted with chapter introductions and Sarvam narration under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Try a short lesson.** Explore 15 free lessons from the Bhagavad Gita, Rigveda and Isha Upanishad. Read in 24 languages or listen in 11, with no account or API key required.
 - **Find a book.** The [Bookshelf](https://bookworm.4nkitd.workers.dev/#shelf) gives each title one entry. Open [Bhagavad Gita](https://bookworm.4nkitd.workers.dev/#book/gita) to play the complete Hindi audiobook or study five selected passages. Rigveda and Upanishads are five-lesson previews.
-- **Follow your progress.** [Journey](https://bookworm.4nkitd.workers.dev/#journey) lists books in the order you first opened a lesson or started listening. Each book keeps its place when you return. Guided lessons and unique audiobook listening time have separate progress indicators. Earlier activity has no recorded start date.
+- **Choose a chapter.** Read the Hindi meanings of all 700 verses, listen from any chapter, or use five short practice exercises to compare interpretations across languages.
+- **Follow your progress.** [Journey](https://bookworm.4nkitd.workers.dev/#journey) lists books in first-start order. Share an editable invitation via X, WhatsApp or the system share menu. Signed-in readers can opt into public rankings by minutes or books finished using a chosen display name. Full Gita completion counts once, even if you listen and read. Short previews never count as full books.
 - **Build a habit.** Earn XP, keep a streak and opt into reminders that learn when you usually finish a lesson. Night Light gives the reader a warm evening palette.
 - **Bring your own book.** Sign in to import EPUB, text-based PDF, TXT or Markdown files. Bookworm splits the text into lessons and keeps uploads private to your account. Scans and protected books are unsupported.
 
@@ -96,7 +97,7 @@ bun install --frozen-lockfile
 npm run dev
 ```
 
-Open [http://127.0.0.1:8787](http://127.0.0.1:8787). The development command builds the PWA, applies both local D1 schemas and starts Wrangler. Use `npm.cmd` if PowerShell blocks `npm.ps1`. Rebuild after frontend changes. Accept the update prompt outside the reader and audio player, or close all Bookworm tabs and reopen the app.
+Open [http://127.0.0.1:8787](http://127.0.0.1:8787). The development command builds the PWA, applies the local D1 schemas and starts Wrangler. Use `npm.cmd` if PowerShell blocks `npm.ps1`. Rebuild after frontend changes. Accept the update prompt outside the reader and audio player, or close all Bookworm tabs and reopen the app.
 
 ### Deploy your own instance
 

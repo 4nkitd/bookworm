@@ -73,4 +73,4 @@ Baseline `e5c4e3e`. Checked the entry experience, link sharing, privacy and upda
 | 42 | Visitors lacked a single explanation of what is stored and what costs credits. | Linked `/privacy` from the welcome screen, account form and Profile. Added a confirmed guest progress reset. |
 | 43 | Shared URLs had no preview artwork or public book share action. | Added a 1200 × 630 preview, canonical and social metadata, and a public book share action with a copy fallback. Tested the share payload and verified private uploads do not show it. |
 
-Live Google SSO requires a configured OAuth web client. Email recovery, self-service account removal, third-party social card appearance and native iOS behavior remain outside these checks. The privacy page describes the current retention limitations.
+Google SSO was subsequently configured with a production OAuth web client. The live Google button and sign-in prompt were verified. Email recovery, self-service account removal, third-party social card appearance and native iOS behavior remain outside these checks. The privacy page describes the current retention limitations.

@@ -8,7 +8,8 @@
 
    ```sh
     wrangler d1 execute bookworm --local --file=schema.sql
-    wrangler d1 execute bookworm --local --file=reminders.sql
+     wrangler d1 execute bookworm --local --file=reminders.sql
+     wrangler d1 execute bookworm --local --file=leaderboard.sql
    ```
 
 2. To enable Sarvam, generate 32 random bytes as standard base64 with `openssl rand -base64 32`. Put the result in `.dev.vars` in the project root as `SARVAM_ENCRYPTION_KEY="<base64 value>"`. Keep `.dev.vars` and `.wrangler/` out of source control and `dist`. Without this secret, saving or decrypting a key returns 503. Key deletion remains available.
@@ -19,7 +20,7 @@ Wrangler emulates R2 locally. Run `node --test worker.test.mjs` on Node 22 to ex
 ## Cloudflare setup
 
 1. For a new account, run `wrangler login` and `wrangler d1 create bookworm`. Replace the production `database_id` in `wrangler.jsonc` with the returned UUID. Keep the binding name `DB`.
-2. Run both schema commands above with `--remote` in place of `--local`. They can be applied repeatedly. Create the bucket with `wrangler r2 bucket create bookworm-private`. Keep public access disabled, including r2.dev and custom domains. Use a separate bucket for each environment.
+2. Run all three schema commands above with `--remote` in place of `--local`. They can be applied repeatedly. Create the bucket with `wrangler r2 bucket create bookworm-private`. Keep public access disabled, including r2.dev and custom domains. Use a separate bucket for each environment.
 3. For key storage, generate a separate production secret and enter it at the `wrangler secret put SARVAM_ENCRYPTION_KEY` prompt for the `bookworm` Worker. This command can create or update a live Worker. Keep a secure backup. Replacing the secret requires re-encrypting saved values or asking users to re-enter their keys.
 4. Rate limits are configured for authentication (12 attempts per IP per minute) and paid APIs plus imports (30 requests per account per minute). Cloudflare counts per location. Check the plan's CPU budget for password hashing and subrequest limit for library reads (one R2 read per book). Each account supports 20 uploads, each with at most 3,000 lessons. Email verification and recovery are not implemented.
 
@@ -48,6 +49,9 @@ Send JSON bodies with `Content-Type: application/json` (1 MiB limit), except for
 | `POST /api/books` | Multipart `file` (original) and `book` (JSON string) | `{book}` including its generated UUID |
 | `DELETE /api/books/:id` | None | `{ok:true}`; removes the original and extracted book |
 | `GET`, `PUT`, `DELETE /api/reminders` | Handled by `reminders.js` | Read, register or disable this account's push reminder; cron runs every 15 minutes |
+| `GET /api/leaderboard?by=minutes` | `minutes` or `books` | Public top 20, plus a participating signed-in reader’s own rank. Ties share a rank. |
+| `PUT /api/leaderboard` | `{name}` | Explicitly join or rename. Public totals are computed from synced progress and the private library index. |
+| `DELETE /api/leaderboard` | None | Remove the current user’s public ranking. |
 
 `/api/me`, `/api/state`, and `/api/key` return 401 without a valid session. Emails are trimmed and lowercased. Passwords must be 8–1024 characters. The Worker uses PBKDF2-SHA-256 with 100,000 iterations and a random per-account salt. Sessions last 30 days, use a Secure, HttpOnly, SameSite=Lax `__Host-bookworm` cookie, and store only the token's SHA-256 digest in D1.
 
