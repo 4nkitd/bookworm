@@ -1,6 +1,7 @@
 import sys
 from uuid import uuid4
 from playwright.sync_api import sync_playwright, expect
+from browser import authenticate, open_signed_out
 
 
 def check(browser):
@@ -12,7 +13,8 @@ def check(browser):
     email=uuid4().hex+'@example.test'
     errors=[]
     page.on('pageerror',lambda error: errors.append(str(error)))
-    page.goto(origin+'#book/gita')
+    open_signed_out(page,origin+'#book/gita')
+    authenticate(page,email=email)
     expect(page.locator('.chapters li')).to_have_count(18)
     page.locator('.chapters li:nth-child(2) a').first.click()
     expect(page.locator('.chapter-reader')).to_contain_text('Chapter 2 of 18')
@@ -24,11 +26,6 @@ def check(browser):
     draft=page.input_value('#journey-post')
     assert '1 chapter' in draft and origin not in draft and 'Try Bookworm' in draft
     page.click('dialog [data-act=close]')
-    page.get_by_text('Sign in to join',exact=True).click()
-    page.click('dialog [data-act=register]')
-    page.fill('#auth [name=email]',email)
-    page.fill('#auth [name=password]',uuid4().hex)
-    page.click('#auth button')
     page.get_by_text('Join leaderboard',exact=True).click()
     page.fill('.leaderboard input',name)
     page.click('.leaderboard form .primary')

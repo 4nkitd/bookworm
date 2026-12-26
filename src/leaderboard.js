@@ -19,7 +19,7 @@ function rankings({ rows, mine }, by) {
     ${extra ? `<tfoot>${row(mine)}</tfoot>` : ""}</table>`;
 }
 
-export function mountLeaderboard(element, { signedIn, login, stats }) {
+export function mountLeaderboard(element, { stats }) {
   element.innerHTML = `<section class="card leaderboard" aria-label="Leaderboard">
     <div class="lb-heading"><h2>Leaderboard</h2>
       <div role="group" aria-label="Rank readers by">
@@ -30,7 +30,7 @@ export function mountLeaderboard(element, { signedIn, login, stats }) {
     <details><summary>How rankings work</summary>
       <small>Minutes combine active reading time since launch and unique Hindi Gita audio played. Finish all 18 Gita chapters by reading or listening to count one book. Completing an imported book counts while it stays on your shelf. Previews never count as books. Ties share a rank. Rankings use the honor system.</small>
     </details>
-    <small>Anyone can view the top 20. Join to share your public name and totals. Your email and book titles stay private. You can leave anytime.</small>
+    <small>Signed-in readers can see the top 20. Join to share your display name and totals. Your email and book titles stay private. You can leave anytime.</small>
     <div class="lb-account"></div>
     <small role="alert"></small>
     <small role="status"></small>
@@ -46,12 +46,6 @@ export function mountLeaderboard(element, { signedIn, login, stats }) {
   let request = 0;
 
   function showAccount(mine) {
-    if (!signedIn) {
-      account.innerHTML =
-        '<button type="button" class="outline">Sign in to join</button>';
-      account.firstElementChild.onclick = () => login();
-      return;
-    }
     account.innerHTML = `<div class="lb-actions">
       <strong>${mine ? `#${number(mine.rank)} · <bdi>${esc(mine.name)}</bdi>` : "Your totals"}</strong>
       <span>${number(stats.minutes)} min · ${number(stats.books)} ${stats.books === 1 ? "book" : "books"}</span>

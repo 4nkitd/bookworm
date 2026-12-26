@@ -117,9 +117,25 @@ export function toast(message) {
   $("#toast").textContent = message;
   timer = setTimeout(() => ($("#toast").textContent = ""), 5000);
 }
+export async function authenticatedFetch(url, options) {
+  const response = await fetch(url, { ...options, cache: "no-store" });
+  if (
+    response.status === 401 &&
+    ![
+      "/api/me",
+      "/api/register",
+      "/api/login",
+      "/api/google",
+      "/api/google/start",
+    ].includes(url)
+  ) {
+    window.dispatchEvent(new Event("bookworm-signout"));
+  }
+  return response;
+}
 export async function api(path, data, method = data ? "POST" : "GET", signal) {
   const form = data instanceof FormData;
-  const response = await fetch("/api/" + path, {
+  const response = await authenticatedFetch("/api/" + path, {
     method,
     signal,
     headers: form ? {} : { "Content-Type": "application/json" },

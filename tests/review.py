@@ -1,25 +1,20 @@
 from urllib.parse import urlsplit
+from time import time
 from playwright.sync_api import sync_playwright, expect
 import sys
 
 origin='http://127.0.0.1:8787/'
 
 
-def review(browser):
-    context=browser.new_context(service_workers='block',viewport={'width':390,'height':844})
-    page=context.new_page()
-    page.set_default_timeout(6000)
-    errors=[]
-    page.on('pageerror',lambda error:errors.append(str(error)))
-    page.goto(origin+'#read/gita/1')
+def review_reader(page,account):
+    with page.expect_response('**/api/state'):
+        page.goto(origin+'#read/gita/1')
     expect(page.locator('.reader')).to_be_visible()
     for route,heading in [('read/missing/2','Book unavailable'),('read/gita/88','Lesson unavailable')]:
         page.goto(origin+'#'+route)
         expect(page.locator('h1')).to_have_text(heading)
-        assert page.evaluate('JSON.parse(localStorage.guest).last')=={'book':'gita','index':1}
-    page.evaluate('localStorage.guest="{"')
-    page.goto(origin)
-    page.reload()
+        assert account['state']['last']=={'book':'gita','index':1}
+    page.goto(origin+'#welcome')
     expect(page.locator('.intro')).to_be_visible()
     page.locator('[data-act=begin]').click()
     for lang in ['hi','hr','en']:
@@ -40,11 +35,18 @@ def review(browser):
     expect(page.locator('[data-act=install]')).to_be_visible()
     page.evaluate("window.dispatchEvent(new Event('appinstalled'))")
     expect(page.locator('[data-act=install]')).to_have_count(0)
-    print('PASS invalid links, guest recovery, focused language selection, quiz locales and install lifecycle')
+    print('PASS invalid links, focused language selection, quiz locales and install lifecycle')
 
-    account={'email':'reader@example.test','hasKey':False,'state':{'done':['test:'+str(i) for i in range(2999)]}}
+
+def review(browser):
+    context=browser.new_context(service_workers='block',viewport={'width':390,'height':844})
+    page=context.new_page()
+    page.set_default_timeout(6000)
+    errors=[]
+    page.on('pageerror',lambda error:errors.append(str(error)))
+    account={'email':'reader@example.test','hasKey':False,'expiresAt':int(time())+3600,'state':{}}
     summary={'id':'test','title':'Long novel','lessons':[{'title':'Chapter '+str(i+1),'reference':str(i+1)} for i in range(3000)]}
-    fail_shelf=True
+    fail_shelf=False
     fail_save=False
 
     def handle(r):
@@ -68,8 +70,12 @@ def review(browser):
         return r.fulfill(json={})
 
     context.route('**/api/*',handle)
+    context.route('**/books.json',lambda route:route.fulfill(path='dist/books.json'))
+    review_reader(page,account)
+    page.goto('about:blank')
+    account['state']={'welcomed':True,'done':['test:'+str(i) for i in range(2999)]}
+    fail_shelf=True
     page.goto(origin+'#shelf')
-    page.reload()
     page.locator('[data-act=reload-books]').click()
     page.locator('[data-act="filter:My uploads"]').click()
     expect(page.locator('.tabs .selected')).to_be_focused()

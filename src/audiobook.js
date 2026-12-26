@@ -1,4 +1,4 @@
-import { esc, icon } from "./ui.js";
+import { esc, icon, authenticatedFetch } from "./ui.js";
 import "./audiobook.css";
 import { coverage } from "./listening.js";
 
@@ -162,7 +162,9 @@ export function mountAudiobook(
     releaseTrack();
     const request = (loading = new AbortController());
     try {
-      const response = await fetch(target.src, { signal: request.signal });
+      const response = await authenticatedFetch(target.src, {
+        signal: request.signal,
+      });
       if (!response.ok) throw Error("Missing track");
       const blob = await response.blob();
       if (request.signal.aborted) return;
@@ -360,7 +362,7 @@ export function mountAudiobook(
       <small>Hindi meanings adapted from <a href="https://readgita.com/" target="_blank" rel="noopener noreferrer">ReadGita.com</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></small>
     `;
     try {
-      const response = await fetch("/gita/index.json", { signal });
+      const response = await authenticatedFetch("/gita/index.json", { signal });
       if (!response.ok) throw new Error();
       chapters = (await response.json()).chapters.map(prepare);
       if (!chapters.length) throw new Error();

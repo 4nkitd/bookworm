@@ -31,6 +31,16 @@ def journey():
 try:
     cli('--executable-path', str(edge), 'open', origin + '#journey')
     cli('set', 'viewport', '390', '844')
+    cli('wait', '.auth-page #auth')
+    assert json.loads(cli('eval', '''!document.querySelector('.empty-history, nav, .intro') &&
+        !performance.getEntriesByType('resource').some(r=>['/books.json','/api/books','/api/state'].includes(new URL(r.name).pathname))'''))
+    if '--live' in sys.argv:
+        print('PASS: signed-out Journey requires login')
+        sys.exit(0)
+    cli('click', '[data-act=register]')
+    cli('fill', '#auth [name=email]', uuid4().hex+'@example.test')
+    cli('fill', '#auth [name=password]', uuid4().hex)
+    cli('click', '#auth button.primary')
     cli('wait', '.empty-history')
     print('Browser:', cli('eval', 'navigator.userAgent'))
     click('.empty-history a', '.library-grid')

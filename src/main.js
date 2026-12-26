@@ -39,6 +39,7 @@ import {
   modal,
   dialog,
   api,
+  authenticatedFetch,
   toast,
   landscape,
 } from "./ui.js";
@@ -46,21 +47,11 @@ import {
 const app = $("#app");
 let sync,
   unsynced = false,
-  storageWarning = "",
   shelfError = "";
-function local() {
-  try {
-    return readProgress(JSON.parse(localStorage.getItem("guest")));
-  } catch {
-    storageWarning =
-      "We couldn’t open the saved guest session. You can still read.";
-    return readProgress();
-  }
-}
 let user,
   curated = [],
   uploads = [],
-  state = local(),
+  state = readProgress(),
   pending = Promise.resolve(),
   current,
   idx,
@@ -119,16 +110,7 @@ let noteTimer;
 function save() {
   clearTimeout(noteTimer);
   noteTimer = undefined;
-  if (!user) {
-    try {
-      localStorage.setItem("guest", JSON.stringify(state));
-    } catch {
-      storageWarning =
-        "Guest progress is only available in this tab. Browser storage is unavailable.";
-      toast(storageWarning);
-    }
-    return;
-  }
+  if (!user) return;
   const snapshot = structuredClone(state),
     write = sync;
   pending = pending
@@ -170,10 +152,10 @@ function header() {
   ];
   const active = ["book", "gita"].includes(route) ? "shelf" : route;
   return `<header><div class="wrap line">${logo}<nav>${tabs.map(([id, label, ic]) => link(id, label, ic, active === id ? "selected" : "")).join("")}</nav>
- <div class="row tools">${link("journey", streak(), "Flame", "pill")}${symbol("reminders", "Reading reminders", "Bell")}${user ? link("profile", esc(user.email[0].toUpperCase()), "", "avatar") : btn("login", "Sign in", "", "outline")}</div></div></header>`;
+  <div class="row tools">${link("journey", streak(), "Flame", "pill")}${symbol("reminders", "Reading reminders", "Bell")}${link("profile", esc(user.email[0].toUpperCase()), "", "avatar")}</div></div></header>`;
 }
 function welcome() {
-  return `<header class="first-header"><div class="wrap line">${logo}<div class="row">${btn("skip", "Bookshelf", "", "inline-browse")}${btn("login", "Sign in", "", "outline")}</div></div></header>
+  return `<header class="first-header"><div class="wrap line">${logo}<div class="row">${btn("skip", "Bookshelf", "", "inline-browse")}${link("profile", "Profile", "", "outline")}</div></div></header>
   <main class="welcome"><div class="scene">${landscape}<img src="/worm.svg" class="mascot" alt=""></div>
   <div class="intro"><div class="tag">24 languages · 11 with audio</div>
   <h1>A little reading,<br>every day.</h1>
@@ -181,7 +163,7 @@ function welcome() {
   <div id="welcome-audio"></div>
   ${btn("begin", "Try a one-minute lesson", "BookOpen")}
   <a class="listen-gita" href="#gita"><img src="/gita.svg" alt=""><span><strong>Listen to the Bhagavad Gita</strong><small>Full Hindi audiobook · 1 hr 43 min</small></span>${icon("Play")}</a>
-  <div class="first-footer"><small>Free · No sign-in needed</small><a href="/privacy">Privacy & data</a></div></div></main>`;
+  <div class="first-footer"><small>Included · No API key needed</small><a href="/privacy">Privacy & data</a></div></div></main>`;
 }
 function welcomeAudio() {
   const target = $("#welcome-audio");
@@ -240,8 +222,8 @@ function shelf() {
   const list =
     filter === "Curated" ? curated : filter === "My uploads" ? uploads : all();
   return `<div class="line"><h1>Bookshelf</h1>${btn("import", "Import", "Plus")}</div><div class="tabs">${["All books", "Curated", "My uploads"].map((t) => btn("filter:" + t, t, "", filter === t ? "selected" : "")).join("")}${symbol("search", "Search books", "Search")}</div><input id="search" type="search" aria-label="Find a book or author" placeholder="Find a book or author" hidden>
- <div class="grid library-grid">${list.map((b) => shelfCard(b, state, count)).join("")}</div><p id="empty" role="status" ${list.length ? "hidden" : ""}>${list.length ? "No matching books." : user ? "No uploads yet. Import your first book." : "Sign in to see your uploads."}</p>
- <p>${user ? "Private imports" : "Sign in to import your own books"} · EPUB, text PDF, TXT or Markdown</p>`;
+  <div class="grid library-grid">${list.map((b) => shelfCard(b, state, count)).join("")}</div><p id="empty" role="status" ${list.length ? "hidden" : ""}>${list.length ? "No matching books." : "No uploads yet. Import your first book."}</p>
+  <p>Private imports · EPUB, text PDF, TXT or Markdown</p>`;
 }
 function personalStats() {
   return {
@@ -284,7 +266,7 @@ function book() {
   const preview = isPreview(b);
   const from = history.state?.from === "#journey" ? "journey" : "shelf";
   const top = `<div class="line book-top">${link(from, from === "journey" ? "Journey" : "Bookshelf", "ChevronLeft", "return-link")}<div class="row book-tools">${curated.includes(b) ? symbol("share-book", "Share book", "Share2") : ""}${btn("switch", "Switch book", "LibraryBig", "outline")}</div></div><div class="journey book-detail"><div><div class="summary">${cover(b)}<div><span class="format">${format(b)}</span><h2>${esc(b.title)}</h2>
-  ${full ? `<p>18 chapters · 700 verse meanings<br>1 hr 43 min · Free to listen</p>${state.gita ? `${bar(state.gita.percent)}<small>${audioLabel(state.gita)}</small>` : ""}${link("gita", state.gita ? "Resume audiobook" : "Play audiobook", "Headphones")}<div>${link('chapter/'+(state.history.gita?.chapter||1),state.history.gita?.chapter?`Read chapter ${state.history.gita.chapter}`:'Start reading','BookOpen','quiet')}</div>` : `<p>${esc(b.subtitle)}</p>${big && n > 0 ? link(lessonUrl(b, n), `Continue at lesson ${n + 1}`, "BookOpen", "quiet") : ""}`}
+  ${full ? `<p>18 chapters · 700 verse meanings<br>1 hr 43 min · Free to listen</p>${state.gita ? `${bar(state.gita.percent)}<small>${audioLabel(state.gita)}</small>` : ""}${link("gita", state.gita ? "Resume audiobook" : "Play audiobook", "Headphones")}<div>${link("chapter/" + (state.history.gita?.chapter || 1), state.history.gita?.chapter ? `Read chapter ${state.history.gita.chapter}` : "Start reading", "BookOpen", "quiet")}</div>` : `<p>${esc(b.subtitle)}</p>${big && n > 0 ? link(lessonUrl(b, n), `Continue at lesson ${n + 1}`, "BookOpen", "quiet") : ""}`}
   ${uploads.includes(b) ? btn("remove", "Delete book", "Trash2", "quiet") : ""}</div></div>`;
   if (full)
     return (
@@ -327,14 +309,14 @@ function reader() {
  <div class="line bottom"><small>${idx + 1} of ${current.lessons.length} lessons</small>${btn("continue", l.question ? "Continue →" : "Finish lesson")}</div></main>`;
 }
 function profile() {
-  return `<div class="line"><h1>Profile</h1>${user ? btn("logout", "Sign out", "", "outline") : btn("login", "Sign in")}</div><p>${user ? esc(user.email) : "Sign in to sync progress, import books and connect Sarvam."}</p>
+  return `<div class="line"><h1>Profile</h1>${btn("logout", "Sign out", "", "outline")}</div><p>${esc(user.email)}</p>
  <div class="settings"><section class="card pad"><h2>Reading</h2><label>Preferred language<select id="language">${choices(languageLabels, state.lang)}</select></label><label>Appearance<select id="theme">${choices({ day: "Daylight", night: "Night Light", auto: "Auto · 7 pm to 7 am" }, state.theme)}</select></label>${btn("marks", "Bookmarks · " + state.marks.length, "Bookmark", "outline")}${install ? btn("install", "Install Bookworm", "Download", "outline") : ""}</section>
- <section class="card pad" id="sarvam"><h2>Sarvam & voices</h2>${user ? `<form id="keyform"><label>${user.hasKey ? "Key saved · Replace your key" : "Sarvam API key"}<input name="key" autocomplete="off" type="password" required placeholder="Paste API key"></label><div class="row"><button class="primary">Save key</button>${user.hasKey ? btn("disconnect", "Remove key", "", "quiet") : '<a href="https://indus.sarvam.ai/key-management" target="_blank" rel="noreferrer">Get a key ↗</a>'}</div></form>` : btn("login", "Sign in to connect", "", "outline")}
+  <section class="card pad" id="sarvam"><h2>Sarvam & voices</h2><form id="keyform"><label>${user.hasKey ? "Key saved · Replace your key" : "Sarvam API key"}<input name="key" autocomplete="off" type="password" required placeholder="Paste API key"></label><div class="row"><button class="primary">Save key</button>${user.hasKey ? btn("disconnect", "Remove key", "", "quiet") : '<a href="https://indus.sarvam.ai/key-management" target="_blank" rel="noreferrer">Get a key ↗</a>'}</div></form>
  <p>Default starter narration is included. Other voices and private books use your Sarvam credits. Keys are encrypted on the server.</p>
  <div id="narrators">${narrators()}</div>
  <small>Voice changes apply on your next playback.</small></section>
-  <section id="notifications" class="card pad">${user ? "" : btn("login", "Sign in for reminders", "Bell", "outline")}</section></div>
-  <div class="data-tools card pad"><h2>Privacy & data</h2><p>${user ? "Your books and progress are private to your account." : "Guest progress and reflections are kept in this browser."}</p><a class="quiet" href="/privacy">How Bookworm uses your data →</a>${user ? "" : btn("clear-guest", "Clear guest progress", "Trash2", "quiet")}</div>`;
+  <section id="notifications" class="card pad"></section></div>
+  <div class="data-tools card pad"><h2>Privacy & data</h2><p>Your books and progress are private to your account.</p><a class="quiet" href="/privacy">How Bookworm uses your data →</a></div>`;
 }
 function narrators() {
   const options = Object.keys(voices);
@@ -395,6 +377,8 @@ function checkedReader() {
   return $(".reader .passage,.chapter-reader article");
 }
 function render(autoplay = false) {
+  if (!user || !curated.length) return;
+  if (expired()) return lock();
   stopReading();
   closeAudiobook?.();
   closeAudiobook = undefined;
@@ -405,7 +389,11 @@ function render(autoplay = false) {
   theme();
   const [page, id, num] = location.hash.slice(1).split("/");
   rate = 1;
-  route = page || (!state.welcomed && !user ? "welcome" : "home");
+  route = page || (!state.welcomed ? "welcome" : "home");
+  if (route !== "welcome" && !state.welcomed) {
+    state.welcomed = true;
+    save();
+  }
   if (route === "journey" && id) {
     history.replaceState(
       history.state,
@@ -485,7 +473,7 @@ function render(autoplay = false) {
   ) {
     app.innerHTML =
       header() +
-      `<main><h1>Book unavailable</h1><p>${user ? "This book may have been removed. Check your connection and try again." : "Sign in to access your personal books, or pick a new book."}</p>${link("shelf", "Go to bookshelf")}</main>`;
+      `<main><h1>Book unavailable</h1><p>This book may have been removed. Check your connection and try again.</p>${link("shelf", "Go to bookshelf")}</main>`;
     return;
   }
   current ||= curated[0];
@@ -548,13 +536,12 @@ function render(autoplay = false) {
         if (!value) delete notes[entry];
         state.notes = notes;
         clearTimeout(noteTimer);
-        if (user) noteTimer = setTimeout(save, 600);
-        else save();
+        noteTimer = setTimeout(save, 600);
       },
     });
     const play = $("[data-act=listen]");
     if (play) play.ariaLabel = "Play narration";
-  } else if (route === "welcome" && !user) {
+  } else if (route === "welcome") {
     app.innerHTML = welcome();
     welcomeAudio();
   } else {
@@ -568,11 +555,6 @@ function render(autoplay = false) {
       pending.then(() => {
         if (root.isConnected)
           mountLeaderboard(root, {
-            signedIn: !!user,
-            login: () => {
-              afterLogin = "rankings";
-              login();
-            },
             stats: personalStats(),
           });
       });
@@ -597,10 +579,6 @@ function render(autoplay = false) {
       "afterbegin",
       `<p role="alert">${esc(shelfError)} ${btn("reload-books", "Try again", "", "quiet")}</p>`,
     );
-  if (storageWarning) {
-    toast(storageWarning);
-    storageWarning = "";
-  }
   window.scrollTo(0, 0);
 }
 function decodeURIComponentSafe(value) {
@@ -612,19 +590,25 @@ function decodeURIComponentSafe(value) {
 }
 function login(register = false) {
   const email = $("#auth [name=email]")?.value || "";
-  modal(
-    afterLogin === "import" ? "Sign in to import" : "Your Bookworm account",
-    `<div class="signin-tabs"><button type="button" data-act="login" aria-pressed="${!register}">Sign in</button><button type="button" data-act="register" aria-pressed="${register}">Create account</button></div><form id="auth" data-mode="${register ? "register" : "login"}"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" minlength="8" autocomplete="${register ? "new" : "current"}-password" placeholder="At least 8 characters" required></label><button class="primary">${register ? "Create account" : "Sign in"}</button><small>Sync your books and progress across devices. Free listening stays available as a guest.</small></form>`,
-  );
+  document.title = register
+    ? "Create account · Bookworm"
+    : "Sign in · Bookworm";
+  app.innerHTML = `<main class="auth-page"><div class="scene">${landscape}<img src="/worm.svg" class="mascot" alt=""></div>
+    <section class="auth-panel"><div class="logo"><img src="/worm.svg" alt="">Bookworm</div>
+    <h1>${register ? "Create your account" : "Sign in to Bookworm"}</h1>
+    <p>Read in 24 languages, listen to the Gita in Hindi and keep your place across devices.</p>
+    <div class="signin-tabs"><button type="button" data-act="login" aria-pressed="${!register}">Sign in</button><button type="button" data-act="register" aria-pressed="${register}">Create account</button></div>
+    <form id="auth" data-mode="${register ? "register" : "login"}"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" minlength="8" autocomplete="${register ? "new" : "current"}-password" placeholder="At least 8 characters" required></label><small role="alert"></small><button class="primary">${register ? "Create account" : "Sign in"}</button></form>
+    <div class="first-footer"><small>Free account · No API key needed</small><a href="/privacy" target="_blank" rel="noopener">Privacy & data ↗</a></div></section></main>`;
   $("#auth [name=email]").value = email;
-  $("#auth small").insertAdjacentHTML(
-    "beforeend",
-    ' <a class="privacy-link" href="/privacy" target="_blank" rel="noopener">Privacy & data ↗</a>',
-  );
   mountGoogle($("#auth"), signedIn);
 }
 function error(e) {
   if (e.name === "AbortError") return;
+  if ($("#auth [role=alert]")) {
+    $("#auth [role=alert]").textContent = e.message;
+    return;
+  }
   if (!dialog.open) return toast(e.message);
   if (!dialog.querySelector("[role=alert]"))
     dialog.insertAdjacentHTML("beforeend", '<p role="alert"></p>');
@@ -676,7 +660,7 @@ async function listen(lang, button) {
   if (!included && !user?.hasKey) {
     modal(
       "Connect Sarvam",
-      `<p>Save your Sarvam key and choose a narrator in Profile. New audio uses your Sarvam credits.</p>${user ? btn("settings", "Open voice settings") : btn("login", "Sign in")}`,
+      `<p>Save your Sarvam key and choose a narrator in Profile. New audio uses your Sarvam credits.</p>${btn("settings", "Open voice settings")}`,
     );
     return;
   }
@@ -704,7 +688,7 @@ async function listen(lang, button) {
     let rest = included ? "" : spoken;
     if (included) {
       const file = button ? "welcome" : current.id + "-" + idx;
-      const response = await fetch(`/intro/${file}-${lang}.mp3`, {
+      const response = await authenticatedFetch(`/intro/${file}-${lang}.mp3`, {
         signal: abort.signal,
       });
       if (
@@ -788,7 +772,7 @@ function finish() {
   save();
   modal(
     "Lesson complete",
-    `<div class="reward"><img src="/worm.svg" alt=""><h3>${fresh ? "+10 XP · " : ""}${streak()} day streak</h3><p>${state.done.length * 10} XP earned so far</p>${bar(percent(current))}</div>${complete ? link("journey", "View journey") : link(lessonUrl(current, following), "Next lesson →")}${user ? link("home", "Back home", "", "quiet") : btn("register", "Save progress with an account", "", "quiet")}`,
+    `<div class="reward"><img src="/worm.svg" alt=""><h3>${fresh ? "+10 XP · " : ""}${streak()} day streak</h3><p>${state.done.length * 10} XP earned so far</p>${bar(percent(current))}</div>${complete ? link("journey", "View journey") : link(lessonUrl(current, following), "Next lesson →")}${link("home", "Back home", "", "quiet")}`,
   );
 }
 function compare() {
@@ -811,12 +795,7 @@ function compare() {
       .join(""),
   );
 }
-let afterLogin;
 function importBook() {
-  if (!user) {
-    afterLogin = "import";
-    return login();
-  }
   modal(
     "Import a book",
     `<p>Your files and extracted text are private. Store up to 20 books, each up to 10 MB, 500,000 characters and 3,000 lessons. No scans or protected books.</p><form id="upload"><label>Choose EPUB, PDF, TXT or MD<input type="file" name="file" accept=".epub,.pdf,.txt,.md" required></label><label>Book language<select name="lang">${choices(languageLabels, state.lang)}</select></label><button class="primary">Add to bookshelf</button></form>`,
@@ -834,37 +813,87 @@ async function loadBooks() {
       shelfError = "Your private shelf could not load.";
     }
 }
-async function signedIn(profile) {
-  const destination = afterLogin;
-  afterLogin = null;
-  user = profile;
-  sync = progressSync(user, api);
-  state = {
-    ...(user.state ? readProgress(user.state) : state),
-    welcomed: true,
-  };
-  if (!user.state) {
-    save();
-    await pending;
-    if (!unsynced)
-      try {
-        localStorage.removeItem("guest");
-      } catch {}
-  }
-  await loadBooks();
+const sessionEvents =
+  typeof BroadcastChannel === "function"
+    ? new BroadcastChannel("bookworm-login")
+    : null;
+let expiryTimer;
+function expired() {
+  return !!user?.expiresAt && user.expiresAt * 1000 <= Date.now();
+}
+function lock(message = "Sign in again to continue.") {
+  clearTimeout(expiryTimer);
+  clearTimeout(noteTimer);
+  user = null;
+  state = readProgress();
+  stopReading();
+  closeAudiobook?.();
+  closeAudiobook = undefined;
+  stopAudio();
+  curated = [];
+  uploads = [];
+  current = null;
+  sync = null;
+  unsynced = false;
+  shelfError = "";
+  filter = "All books";
+  route = "login";
   dialog.close();
-  if (destination === "rankings") {
+  dialog.replaceChildren();
+  theme();
+  login();
+  if (message) $("#auth [role=alert]").textContent = message;
+  window.scrollTo(0, 0);
+}
+function checkExpiry() {
+  clearTimeout(expiryTimer);
+  if (!user?.expiresAt) return;
+  if (expired()) return lock();
+  expiryTimer = setTimeout(
+    checkExpiry,
+    Math.min(user.expiresAt * 1000 - Date.now(), 2_000_000_000),
+  );
+}
+window.addEventListener("bookworm-signout", () => {
+  if (user) lock();
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) location.reload();
+});
+window.addEventListener("pagehide", (event) => {
+  if (event.persisted) document.body.hidden = true;
+});
+document.addEventListener("visibilitychange", checkExpiry);
+if (sessionEvents)
+  sessionEvents.onmessage = (event) => {
+    if (event.data === "logout" && user) lock("You signed out in another tab.");
+    if (event.data === "login") location.reload();
+  };
+async function signedIn(profile, restoring = false) {
+  if (!profile?.email) throw Error("Unable to verify sign-in.");
+  if (!restoring) sessionEvents?.postMessage("login");
+  user = profile;
+  checkExpiry();
+  if (!user) return;
+  sync = progressSync(user, api);
+  state = readProgress(user.state);
+  app.innerHTML =
+    '<main class="boot" role="status">Opening your bookshelf…</main>';
+  try {
+    const catalog = authenticatedFetch("/books.json").then((r) => {
+      if (!r.ok) throw Error("Catalog unavailable");
+      return r.json();
+    });
+    const [books] = await Promise.all([catalog, loadBooks()]);
+    if (user !== profile) return;
+    if (!books?.length) throw Error("Catalog unavailable");
+    curated = books;
+    if (!location.hash)
+      history.replaceState(null, "", state.welcomed ? "#home" : "#welcome");
     render();
-    $("#community").scrollIntoView();
-    return;
+  } catch {
+    if (user === profile) unavailable();
   }
-  if (destination === "import") {
-    render();
-    return importBook();
-  }
-  if (destination === "progress" || route === "welcome") return go("home");
-  if (route === "read" && !state.history[current.id]) return go(path(current));
-  render();
 }
 document.addEventListener("submit", async (e) => {
   const form = e.target;
@@ -967,18 +996,6 @@ async function act(button) {
     case "first-language":
       stopAudio();
       return chooseLanguage(true);
-    case "clear-guest":
-      if (
-        !user &&
-        confirm(
-          "Clear your guest reading history, notes, bookmarks and preferences from this browser? This cannot be undone.",
-        )
-      ) {
-        localStorage.removeItem("guest");
-        state = readProgress();
-        return go("welcome");
-      }
-      return;
     case "reload":
       return location.reload();
     case "languages":
@@ -992,10 +1009,8 @@ async function act(button) {
       return go(action === "skip" ? "shelf" : "read/gita/0");
     case "login":
     case "register":
-      if (!$("#auth"))
-        afterLogin =
-          button.closest("dialog") && $(".reward") ? "progress" : null;
-      return login(action === "register");
+      if (!user) login(action === "register");
+      return;
     case "logout":
       if (noteTimer) save();
       await pending;
@@ -1005,14 +1020,9 @@ async function act(button) {
       )
         return;
       await api("logout", {});
-      user = null;
-      sync = null;
-      unsynced = false;
-      shelfError = "";
-      filter = "All books";
-      uploads = [];
-      state = local();
-      return go("welcome");
+      sessionEvents?.postMessage("logout");
+      history.replaceState(null, "", "/");
+      return lock("");
     case "reload-books":
       await loadBooks();
       return render();
@@ -1310,33 +1320,22 @@ document.addEventListener("visibilitychange", () => {
 });
 async function start() {
   registerUpdates();
-  const catalog = fetch("/books.json").then((r) => {
-    if (!r.ok) throw Error("Catalog unavailable");
-    return r.json();
-  });
-  const account = api(
-    "me",
-    undefined,
-    "GET",
-    AbortSignal.timeout?.(8000),
-  ).catch((e) => {
-    if (e.status !== 401)
-      storageWarning = "Using guest mode. Account sync is unavailable.";
-    return null;
-  });
-  [curated, user] = await Promise.all([catalog, account]);
-  if (!curated?.length) throw Error("Catalog unavailable");
-  if (user) {
-    sync = progressSync(user, api);
-    state = { ...readProgress(user.state), welcomed: true };
-    await loadBooks();
-  }
   window.addEventListener("hashchange", render);
   setInterval(() => {
     if (state.theme === "auto") theme();
   }, 60000);
-  render();
+  const profile = await api(
+    "me",
+    undefined,
+    "GET",
+    AbortSignal.timeout?.(8000),
+  );
+  await signedIn(profile, true);
 }
-start().catch(() => {
-  app.innerHTML = `<main class="boot"><img src="/worm.svg" width="66" alt=""><h1>We couldn’t open your bookshelf</h1><p>Check your connection and try again. Your saved progress hasn’t been cleared.</p>${btn("reload", "Try again", "RotateCcw")}</main>`;
+function unavailable() {
+  app.innerHTML = `<main class="boot auth-page offline"><img src="/worm.svg" width="66" alt=""><h1>Connection required</h1><p>Reconnect to verify your sign-in and open Bookworm.</p>${btn("reload", "Try again", "RotateCcw")}</main>`;
+}
+start().catch((e) => {
+  if (e.status === 401) login();
+  else unavailable();
 });

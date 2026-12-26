@@ -1,5 +1,6 @@
 import sys
 from playwright.sync_api import sync_playwright, expect
+from browser import authenticate, open_signed_out
 
 
 def check(browser, origin):
@@ -7,8 +8,15 @@ def check(browser, origin):
     page.set_default_timeout(15000)
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
-    page.on('request', lambda req: errors.append('Unexpected POST') if req.method == 'POST' else None)
-    page.goto(origin + '#shelf')
+    page.on('request', lambda req: errors.append('Unexpected POST: '+req.url) if req.method == 'POST'
+            and req.url.startswith(origin) and not req.url.endswith(('/api/register','/api/google/start')) else None)
+    if '--live' in sys.argv:
+        open_signed_out(page,origin+'#gita')
+        assert not errors,errors
+        print('PASS: audiobook requires sign-in')
+        return
+    open_signed_out(page,origin+'#shelf')
+    authenticate(page)
     page.locator('.grid a[href="#book/gita"]').click()
     page.locator('.summary a[href="#gita"]').click()
     loc = page.locator
@@ -39,7 +47,9 @@ def check(browser, origin):
     expect(loc('.ab-number')).to_have_text('Chapter 2 of 18',timeout=15000)
     expect(loc('.ab-time')).to_have_text('0:01',timeout=15000)
     loc('.ab-play').click()
-    seek(90)
+    with page.expect_response(lambda r:r.url.endswith('/api/state') and r.ok and
+                              r.request.post_data_json['state'].get('gita',{}).get('seconds')==90):
+        seek(90)
     page.reload()
     expect(loc('.ab-number')).to_have_text('Chapter 2 of 18')
     expect(loc('.ab-time')).to_have_text('1:30')
@@ -53,7 +63,7 @@ def check(browser, origin):
     expect(loc('.ab-number')).to_have_text('Chapter 1 of 18')
     loc('nav a[href="#home"]').click()
     expect(loc('.hero a')).to_have_attribute('href','#gita')
-    print('PASS: guest playback, speed, segment and chapter transitions, seek, resume, completion, replay')
+    print('PASS: signed-in playback, speed, segment and chapter transitions, seek, resume, completion, replay')
     count=page.evaluate('''async paths=>{
       const ctx=new AudioContext();let checked=0;
       await Promise.all(Array.from({length:4},async()=>{

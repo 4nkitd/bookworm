@@ -24,8 +24,7 @@ export async function mountGoogle(parent, onLogin) {
   slot.hidden = true;
   if (link) parent.append(slot);
   else parent.before(slot);
-  const active = () =>
-    slot.isConnected && (link || slot.closest("dialog")?.open);
+  const active = () => slot.isConnected;
   try {
     const config = await api("google/start", {});
     if (!active() || !config.available) return;

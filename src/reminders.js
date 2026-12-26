@@ -1,5 +1,6 @@
+import {authenticatedFetch} from './ui.js';
 async function api(method, data) {
-  const response = await fetch('/api/reminders', {
+  const response = await authenticatedFetch('/api/reminders', {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data)

@@ -8,6 +8,37 @@ from uuid import uuid4
 from playwright.sync_api import expect, sync_playwright
 
 
+def open_signed_out(page, url):
+    protected = []
+
+    def observe(request):
+        path = urlsplit(request.url).path
+        if path == '/books.json' or path.startswith(('/intro/', '/gita/')) or (
+            path.startswith('/api/') and path not in ('/api/me', '/api/google/start')
+        ):
+            protected.append(path)
+
+    page.context.on('request', observe)
+    page.goto(url)
+    expect(page.locator('.auth-page #auth')).to_be_visible()
+    expect(page.locator('dialog #auth, .intro, .reader, nav, [data-act=begin], [data-act=skip]')).to_have_count(0)
+    for mode in ('register', 'login'):
+        page.locator(f'.auth-page [data-act={mode}]').click()
+        expect(page.locator('#auth [name=password]')).to_have_attribute(
+            'autocomplete', 'new-password' if mode == 'register' else 'current-password')
+    page.context.remove_listener('request', observe)
+    assert not protected, protected
+
+
+def authenticate(page, mode='register', email=None, password=None):
+    assert urlsplit(page.url).hostname == '127.0.0.1'
+    page.locator(f'.auth-page [data-act={mode}]').click()
+    page.fill('#auth [name=email]', email or uuid4().hex + '@example.test')
+    page.fill('#auth [name=password]', password or uuid4().hex)
+    page.click('#auth button.primary')
+    expect(page.locator('.auth-page')).to_have_count(0)
+
+
 def silent_wav():
     buffer = io.BytesIO()
     with wave.open(buffer, 'wb') as audio:
@@ -24,7 +55,9 @@ def smoke(context, origin):
     def intercept(route):
         request = route.request
         path = urlsplit(request.url).path
-        if not request.url.startswith(origin) or path in ('/api/translate','/api/transcribe','/api/dictate'):
+        if path == '/api/google/start':
+            route.fulfill(json={'available': False})
+        elif not request.url.startswith(origin) or path in ('/api/translate','/api/transcribe','/api/dictate'):
             errors.append(f'Blocked request: {request.url}')
             route.abort()
         elif path == '/api/explain':
@@ -56,11 +89,7 @@ def smoke(context, origin):
         loc(f'nav a[href="#{tab}"]').click()
         expect(loc(f'nav .selected[href="#{tab}"]')).to_be_visible()
 
-    def authenticate(mode):
-        action(mode).click()
-        loc('#auth [name=email]').fill(email)
-        loc('#auth [name=password]').fill(password)
-        loc('#auth button').click()
+    def profile():
         expect(loc('.hero')).to_be_visible()
         loc('.avatar').click()
         expect(loc('#keyform')).to_be_visible()
@@ -69,8 +98,11 @@ def smoke(context, origin):
     def check_width():
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
 
+    open_signed_out(page, origin)
     with page.expect_response(origin + 'books.json') as catalog:
-        page.goto(origin)
+        authenticate(page, 'register', email, password)
+    expect(page).to_have_url(origin + '#welcome')
+    expect(loc('.intro')).to_be_visible()
     lessons = next(b for b in catalog.value.json() if b['id'] == 'gita')['lessons']
     first = lessons[0]
     action('begin').click()
@@ -80,7 +112,9 @@ def smoke(context, origin):
     action('light').click()
     action('mark').click()
     loc('.learn-note summary').click()
-    loc('.learn-note textarea').fill('Reflect on action')
+    with page.expect_response(lambda r: r.url.endswith('/api/state') and r.ok and
+                              r.request.post_data_json['state']['notes'].get('gita:0') == 'Reflect on action'):
+        loc('.learn-note textarea').fill('Reflect on action')
     action('compare').click()
     expect(loc('dialog [lang=hi]')).to_have_text(first['hi'])
     action('close').click()
@@ -96,7 +130,8 @@ def smoke(context, origin):
     action(f'answer:{correct}').click()
     expect(loc('.reward')).to_contain_text('10 XP earned so far')
 
-    authenticate('register')
+    loc('dialog a[href="#home"]').click()
+    profile()
     expect(loc('#voice-hi')).to_have_value('simran_hi_narration')
     expect(loc('#voice-en')).to_have_value('shubh_en_audiobook')
     loc('#voice-hi').select_option('roopa_hi_narration')
@@ -104,9 +139,17 @@ def smoke(context, origin):
     loc('#keyform input').fill('smoke-test-placeholder')
     loc('#keyform button').click()
     expect(action('disconnect')).to_be_visible()
+    second = context.new_page()
+    second.goto(origin+'#book/gita')
+    expect(second.locator('.chapters li')).to_have_count(18)
     action('logout').click()
-    expect(loc('.intro')).to_be_visible()
-    authenticate('login')
+    expect(second.locator('.auth-page #auth')).to_be_visible()
+    expect(second.locator('.chapters')).to_have_count(0)
+    second.close()
+    expect(loc('.auth-page #auth')).to_be_visible()
+    expect(page).to_have_url(origin)
+    authenticate(page, 'login', email, password)
+    profile()
     expect(loc('#language')).to_have_value('en')
     expect(loc('#theme')).to_have_value('night')
     expect(action('marks')).to_contain_text('1')
@@ -180,7 +223,11 @@ def smoke(context, origin):
     action('disconnect').click()
     expect(loc('#keyform a')).to_be_visible()
     action('logout').click()
-    expect(loc('.intro')).to_be_visible()
+    expect(loc('.auth-page #auth')).to_be_visible()
+    expect(page).to_have_url(origin)
+    page.goto(origin + '#welcome')
+    expect(loc('.auth-page #auth')).to_be_visible()
+    expect(loc('.intro, nav')).to_have_count(0)
     assert not errors, errors
 
 

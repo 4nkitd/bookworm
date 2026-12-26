@@ -1,11 +1,11 @@
-import { link, esc, btn, icon } from "./ui.js";
+import { link, esc, btn, icon, authenticatedFetch } from "./ui.js";
 import "./chapters.css";
 
 let catalog;
 export async function showChapters(root, state, selected) {
   try {
     if (!catalog) {
-      const response = await fetch("/gita/index.json");
+      const response = await authenticatedFetch("/gita/index.json");
       if (!response.ok) throw Error();
       catalog = (await response.json()).chapters;
     }
