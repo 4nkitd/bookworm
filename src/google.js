@@ -41,7 +41,16 @@ export async function mountGoogle(parent, onLogin) {
     message.textContent = link
       ? "Connect a matching Google account to sign in next time."
       : "Loading Google sign-in…";
-    const id = await googleIdentity();
+    let timer;
+    const id = await Promise.race([
+      googleIdentity(),
+      new Promise((_, reject) => {
+        timer = setTimeout(
+          () => reject(Error("Google sign-in took too long. Try again later.")),
+          10000,
+        );
+      }),
+    ]).finally(() => clearTimeout(timer));
     if (!active()) return;
     id.initialize({
       client_id: config.clientId,

@@ -61,6 +61,8 @@ def smoke(context, origin):
         loc('#auth [name=email]').fill(email)
         loc('#auth [name=password]').fill(password)
         loc('#auth button').click()
+        expect(loc('.hero')).to_be_visible()
+        loc('.avatar').click()
         expect(loc('#keyform')).to_be_visible()
         expect(page.get_by_text(email, exact=True)).to_be_visible()
 
@@ -129,7 +131,7 @@ def smoke(context, origin):
     expect(action('listen')).to_have_attribute('aria-label', 'Play narration')
     assert speech[-1] == {'lang': 'en', 'voice': 'aditi_en_stories', 'text': lessons[1]['en']}
     loc('.back').click()
-    expect(loc('.summary')).to_contain_text(f'1 of {len(lessons)} lessons complete')
+    expect(loc('.book-actions')).to_contain_text(f'1 of {len(lessons)} lessons complete')
 
     navigate('shelf')
     action('import').click()
@@ -153,8 +155,11 @@ def smoke(context, origin):
     expect(loc('.reward')).to_contain_text('20 XP earned so far')
     loc('dialog a[href="#home"]').click()
     navigate('journey')
-    expect(loc('.summary')).to_contain_text('1 of 2 lessons complete')
+    expect(loc('.history-card h2')).to_have_text(['Bhagavad Gita','smoke'])
+    expect(loc('.history-card').last).to_contain_text('1 of 2 lessons complete')
+    loc('.history-card').last.get_by_text('Book details').click()
     action('remove').click()
+    expect(loc('.library-grid')).to_be_visible()
     navigate('home')
     loc('.hero a').click()
     action('continue').click()

@@ -97,7 +97,7 @@ def run(browser, build):
         loc('.back').click()
     click('switch')
     expect(loc('dialog a').filter(has_text='Current')).to_have_count(1)
-    loc(f'dialog a[href="#journey/{books[2]["id"]}"]').click()
+    loc(f'dialog a[href="#book/{books[2]["id"]}"]').click()
     expect(loc('.summary h2')).to_have_text('Poems')
     loc('nav a[href="#shelf"]').click()
     click('search')
@@ -114,7 +114,7 @@ def run(browser, build):
     if loc('#search').is_visible() or loc('.grid a:visible').count() != 4:
         errors.append('Search did not reset')
     for book in books:
-        loc(f'.grid a[href="#journey/{book["id"]}"]').click()
+        loc(f'.grid a[href="#book/{book["id"]}"]').click()
         click('remove')
     expect(loc('#empty')).to_be_visible()
     click('import')

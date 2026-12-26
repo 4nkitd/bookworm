@@ -42,6 +42,9 @@ def check(page):
     expect(button).to_be_visible()
     page.click('[data-act=register]')
     button.click()
+    page.wait_for_selector('.pill')
+    page.wait_for_selector('.avatar',state='attached')
+    page.click('nav a[href="#profile"]')
     expect(page.locator('#keyform')).to_be_visible()
     assert profile['state']['marks']==['gita:0']
     button.click()
