@@ -32,7 +32,8 @@ const files = readdirSync("dist", { recursive: true }).filter(
   (f) =>
     /\.(html|js|svg|css|woff2|png|json|webmanifest|txt)$/.test(f) &&
     f !== "sw.js" &&
-    !f.includes("pdf.worker"),
+    !f.includes("pdf.worker") &&
+    !/[/\\]pdf-.*\.js$/.test(f),
 );
 const hash = createHash("sha256");
 for (const file of files)
@@ -41,7 +42,7 @@ const assets = [
   "/",
   ...files
     .filter((f) => f !== "index.html")
-    .map((f) => "/" + f.replaceAll("\\", "/")),
+    .map((f) => "/" + f.replaceAll("\\", "/").replace(/\.html$/, "")),
 ];
 const code = readFileSync("sw.js", "utf8");
 writeFileSync(

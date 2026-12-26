@@ -1,0 +1,22 @@
+.app-update {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+  background: var(--sage);
+}
+.app-update .primary {
+  padding: 8px 16px;
+}
+body:has(
+    .reader,
+    .ab-content,
+    [aria-label="Stop preview"],
+    #sync-warning:not([hidden]),
+    #keyform input:not(:placeholder-shown)
+  )
+  .app-update {
+  display: none;
+}
