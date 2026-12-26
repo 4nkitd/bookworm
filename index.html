@@ -7,13 +7,66 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#fcfbf6" />
-    <title>Bookworm · A little reading every day</title>
-    <link rel="icon" href="/worm.svg" />
-    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <title>Bookworm · Read and listen in your language</title>
+    <meta
+      name="description"
+      content="Read short lessons from the Bhagavad Gita, Rigveda and Isha Upanishad in 24 languages, or listen to the full Bhagavad Gita audiobook in Hindi for free."
+    />
+    <link rel="canonical" href="https://bookworm.4nkitd.workers.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bookworm" />
+    <meta property="og:url" content="https://bookworm.4nkitd.workers.dev/" />
+    <meta
+      property="og:title"
+      content="Bookworm · Read and listen in your language"
+    />
+    <meta
+      property="og:description"
+      content="Read short lessons from the Bhagavad Gita, Rigveda and Isha Upanishad in 24 languages, or listen to the full Bhagavad Gita audiobook in Hindi for free."
+    />
+    <meta
+      property="og:image"
+      content="https://bookworm.4nkitd.workers.dev/share.png"
+    />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Bookworm: A little reading every day. A smiling green worm reads an open book."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Bookworm · Read and listen in your language"
+    />
+    <meta
+      name="twitter:description"
+      content="Read short lessons from the Bhagavad Gita, Rigveda and Isha Upanishad in 24 languages, or listen to the full Bhagavad Gita audiobook in Hindi for free."
+    />
+    <meta
+      name="twitter:image"
+      content="https://bookworm.4nkitd.workers.dev/share.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Bookworm: A little reading every day. A smiling green worm reads an open book."
+    />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/worm.svg" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" href="/books.json" as="fetch" crossorigin />
+    <link rel="preload" href="/riverside.svg" as="image" />
   </head>
   <body>
-    <div id="app"><main>Opening your bookshelf…</main></div>
+    <div id="app">
+      <main class="launch-loading" role="status">
+        <img width="66" height="63" src="/worm.svg" alt="" />Bookworm<noscript
+          >Please enable JavaScript to use Bookworm.</noscript
+        >
+      </main>
+    </div>
     <dialog aria-labelledby="dialog-title"></dialog>
     <div id="toast" role="status"></div>
     <script type="module" src="/src/main.js"></script>

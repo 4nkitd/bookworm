@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Privacy &amp; data · Bookworm</title>
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 42rem;
+        padding: clamp(1.25rem, 5vw, 3rem) 1.25rem 4rem;
+        background: #fcfbf6;
+        color: #253f36;
+        font: 1.0625rem/1.65 system-ui, sans-serif;
+      }
+      a { color: #006449; font-weight: 650; text-underline-offset: .2em; }
+      a:focus-visible { outline: 3px solid currentColor; outline-offset: 5px; }
+      h1, h2 { color: #153f35; font-family: Georgia, serif; line-height: 1.2; }
+      h1 { font-size: clamp(2.2rem, 7vw, 3.25rem); margin: .8em 0 .4em; }
+      h2 { font-size: 1.5rem; margin: 0; }
+      section { border-top: 1px solid #ccdace; margin-top: 1.6rem; padding-top: 1.4rem; }
+      p { margin: .65rem 0 0; }
+      ul { padding-left: 1.3rem; margin: .65rem 0; }
+      li + li { margin-top: .45rem; }
+    </style>
+  </head>
+  <body>
+    <a href="/">← Back to Bookworm</a>
+    <main>
+      <h1>Privacy &amp; data</h1>
+      <p>As a guest, you keep your reading progress and notes in this browser. Signing in lets Bookworm sync them across devices.</p>
+
+      <section>
+        <h2>On this device</h2>
+        <p>Guest progress, bookmarks, reflections and preferences use local storage. Anyone using the same browser profile may see them. The browser also caches app files and included audio for offline use.</p>
+        <p>Clear Bookworm’s site data in your browser to remove local copies. You’ll lose any guest work that hasn’t synced. This leaves account data on the server.</p>
+      </section>
+
+      <section>
+        <h2>When you sign in</h2>
+        <p>If your account has no saved progress, Bookworm copies your guest progress, including notes, to it and clears the guest copy after a successful sync. Otherwise, it opens your existing account progress and leaves guest data separate.</p>
+        <p>Bookworm stores your email, a salted password hash if you use a password, and a session record. A secure cookie keeps you signed in for up to 30 days. Signing out ends that session.</p>
+        <p>When Google sign-in is available, displaying its button loads software from Google. If you sign in or connect through Google, Bookworm verifies your Google credential and stores your email and Google account ID.</p>
+        <p>Synced data includes reading and listening history, activity times, preferences, bookmarks, translations and reflections. Bookworm can read this data. To remove a reflection, erase its text and let the change sync.</p>
+      </section>
+
+      <section>
+        <h2>Imported books</h2>
+        <p>Your browser extracts lessons from the file. Importing uploads <strong>both the original file and the extracted text</strong> to private storage for your account. Bookworm also saves a library summary. Choose <strong>Delete book</strong> to remove the original, extracted book and library entry. Related notes and progress are cleared separately when changes sync.</p>
+      </section>
+
+      <section>
+        <h2>Sarvam and paid features</h2>
+        <p>Importing, typing notes and playing included narration use no Sarvam credits. If you save a Sarvam API key, Bookworm encrypts it on the server and decrypts it to make requests. These actions can spend your credits:</p>
+        <ul>
+          <li>New narration, translation and explanations send passage text, including from private books, and relevant language or voice choices to Sarvam.</li>
+          <li>Checking a written or transcribed answer sends the question, expected answer and your response.</li>
+          <li>Transcription and dictation send the microphone recording when you submit it. Bookworm forwards the clip without saving it on the server. Dictated text saved as a reflection follows the same rules as typed notes.</li>
+        </ul>
+        <p><strong>Profile → Remove key</strong> deletes the saved key from Bookworm. To revoke it at Sarvam, use Sarvam’s key management.</p>
+      </section>
+
+      <section>
+        <h2>Reading reminders</h2>
+        <p>If you enable reminders, Bookworm saves one browser’s push address and keys per account, your time zone, chosen hours and last reminder attempt date. Synced reading activity helps choose a time and skip days you’ve already read.</p>
+        <p>Your browser’s push service delivers an encrypted reminder. The notification omits your book, position and account details. <strong>Signing out leaves reminders on.</strong> Turn them off in Profile to clear the push address and keys. Schedule settings and the last attempt date can remain.</p>
+      </section>
+
+      <section>
+        <h2>Storage and retention</h2>
+        <p>Cloudflare hosts Bookworm, its database and private file storage. It processes web requests, including IP addresses used to limit sign-in attempts. The app includes no separate analytics tracker.</p>
+        <p>Bookworm caches generated audio and translations by account for reuse. <strong>Deleting a book or removing your key leaves these caches in place.</strong> The app sets no automatic expiry for them or for saved account content. There’s no in-app control to clear these server caches or delete your entire account.</p>
+        <p>Google, Sarvam and your browser’s push provider handle data they receive under their own policies. Deleting data in Bookworm doesn’t delete records those providers may keep.</p>
+      </section>
+    </main>
+  </body>
+</html>
