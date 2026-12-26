@@ -5,7 +5,7 @@ export const bookUrl = (b) => `book/${encodeURIComponent(b.id)}`;
 export const lessonUrl = (b, n) => `read/${encodeURIComponent(b.id)}/${n}`;
 export const isPreview = (b) => ["veda", "upanishads"].includes(b.id);
 export function format(b) {
-  if (b.id === "gita") return "Full Hindi audiobook";
+  if (b.id === "gita") return "Hindi · Full text & audio";
   return isPreview(b) ? "Preview" : "Private upload";
 }
 export function readingIndex(b, state) {
@@ -72,9 +72,9 @@ export function timeline(books, state, count) {
     .filter(([id]) => byId.has(id))
     .sort((a, b) => a[1].started - b[1].started);
   if (!ordered.length)
-    return `<div class="empty-history card"><img src="/worm.svg" alt=""><h1>Your journey</h1><p>Open a lesson or start listening. Each book you start will appear here, in order.</p>${link("shelf", "Browse the bookshelf", "LibraryBig")}</div>`;
+    return `<div class="empty-history card"><img src="/worm.svg" alt=""><h2>Start your first book</h2><p>Read a chapter, try a lesson or start listening. Your books will appear here in order.</p>${link("shelf", "Browse the bookshelf", "LibraryBig")}</div>`;
   const latest = recent(books, state);
-  return `<div class="history"><div class="line"><h1>Your journey</h1>${link("shelf", "Bookshelf", "LibraryBig", "outline")}</div><p>Books in the order you started them, earliest first.</p>
+  return `<div class="history"><div class="line"><h2>Reading history</h2>${link("shelf", "Bookshelf", "LibraryBig", "outline")}</div><p>Books in the order you started them, earliest first.</p>
     <ol>${ordered
       .map(([id, entry], i) => {
         const b = byId.get(id),
@@ -90,18 +90,24 @@ export function timeline(books, state, count) {
             })
           : null;
         const resumeAudio = listeningNow(b, state);
-        const label = resumeAudio
-          ? "Resume audio"
-          : done === total
-            ? "Review lessons"
-            : "Resume lesson";
-        const target = resumeAudio
-          ? "gita"
-          : lessonUrl(b, readingIndex(b, state));
+        const resumeChapter = entry.mode === "chapter" && entry.chapter;
+        const label = resumeChapter
+          ? "Resume chapter"
+          : resumeAudio
+            ? "Resume audio"
+            : done === total
+              ? "Review lessons"
+              : "Resume lesson";
+        const target = resumeChapter
+          ? "chapter/" + entry.chapter
+          : resumeAudio
+            ? "gita"
+            : lessonUrl(b, readingIndex(b, state));
         return `<li><span class="dot">${i + 1}</span><div class="card history-card"><a class="history-cover" href="#${bookUrl(b)}">${cover(b)}</a><div class="history-info">
       <small>${date ? "Started " + esc(date) : "Earlier activity"}${latest === b ? " · Last opened" : ""}</small>
       <h2>${link(bookUrl(b), esc(b.title), "", "")}</h2>
       ${audio ? `<div>Hindi audiobook · ${audioLabel(audio)}</div>${bar(audio.percent || 0)}` : ""}
+      ${id === "gita" && (entry.chapter || state.chapters.length) ? `<div>${state.chapters.length} of 18 chapters read</div>${bar((100 * state.chapters.length) / 18)}` : ""}
       ${reading ? `<div>${done} of ${total} ${studyLabel(b)} complete · ${Math.floor((100 * done) / total)}%</div>${bar(Math.floor((100 * done) / total))}` : ""}
       </div><div class="history-actions">${link(target, label, resumeAudio ? "Headphones" : "BookOpen")}${link(bookUrl(b), "Book details", "", "quiet")}</div></div></li>`;
       })

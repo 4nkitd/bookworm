@@ -1,6 +1,6 @@
 import { languages } from "../languages.js";
 import { listening } from "./listening.js";
-const sets = ["done", "marks", "days"];
+const sets = ["done", "marks", "days", "chapters"];
 const maps = ["voices", "translations", "notes"];
 
 export function readProgress(value) {
@@ -13,6 +13,10 @@ export function readProgress(value) {
     theme: ["day", "night", "auto"].includes(raw.theme) ? raw.theme : "day",
     welcomed: !!raw.welcomed,
     history: {},
+    readingSeconds:
+      Number.isSafeInteger(raw.readingSeconds) && raw.readingSeconds >= 0
+        ? raw.readingSeconds
+        : 0,
     activity: Array.isArray(raw.activity) ? raw.activity.slice(-90) : [],
     _revision: Number.isSafeInteger(raw._revision) ? raw._revision : 0,
   };
@@ -23,7 +27,11 @@ export function readProgress(value) {
     result[k] = [
       ...new Set(
         Array.isArray(raw[k])
-          ? raw[k].filter((v) => typeof v === "string")
+          ? raw[k].filter((v) =>
+              k === "chapters"
+                ? Number.isInteger(v) && v >= 1 && v <= 18
+                : typeof v === "string",
+            )
           : [],
       ),
     ];
@@ -36,7 +44,16 @@ export function readProgress(value) {
     result.history[id] = {
       started: Number(entry.started) || 0,
       updated: Number(entry.updated) || 0,
-      mode: entry.mode === "audio" && id === "gita" ? "audio" : "read",
+      mode:
+        id === "gita" && ["audio", "chapter"].includes(entry.mode)
+          ? entry.mode
+          : "read",
+      chapter:
+        Number.isInteger(entry.chapter) &&
+        entry.chapter >= 1 &&
+        entry.chapter <= 18
+          ? entry.chapter
+          : null,
       index: Number.isInteger(entry.index) ? entry.index : null,
     };
   }
@@ -76,12 +93,20 @@ export function recordVisit(state, book, mode, index, now = Date.now()) {
     started: prior?.started ?? now,
     updated: now,
     mode,
-    index: index ?? prior?.index ?? null,
+    index:
+      mode === "chapter"
+        ? (prior?.index ?? null)
+        : (index ?? prior?.index ?? null),
+    chapter: mode === "chapter" ? index : (prior?.chapter ?? null),
   };
 }
 
 export function mergeProgress(previous, local, remote) {
   const merged = readProgress(remote);
+  merged.readingSeconds += Math.max(
+    0,
+    local.readingSeconds - previous.readingSeconds,
+  );
   for (const id of Object.keys(previous.history))
     if (!local.history[id]) delete merged.history[id];
   for (const [id, entry] of Object.entries(local.history)) {

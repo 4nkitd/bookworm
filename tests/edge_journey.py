@@ -38,8 +38,9 @@ try:
     assert shelf.count('url=' + origin + '#book/gita]') == 1, shelf
     assert shelf.count('Preview · 5 lessons') == 2, shelf
     click('.library-grid a:first-child', '.summary a')
-    assert 'Guided lessons' in cli('get', 'text', 'main')
-    click('.summary a', '.ab-play')
+    cli('wait', '.chapters li')
+    assert 'Chapters' in cli('get', 'text', 'main')
+    click('.summary a.primary', '.ab-play')
     cli('wait', '--text', '0:01')
     cli('click', '.ab-play')
     assert 'Resume audio' in journey()

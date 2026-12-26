@@ -1,0 +1,139 @@
+.chapters ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chapters li {
+  display: grid;
+  align-items: center;
+  gap: 16px;
+  grid-template-columns: 40px 1fr auto;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--line);
+}
+.chapters li a:not(.chapter-listen) {
+  display: grid;
+  gap: 3px;
+}
+.chapter-listen {
+  color: var(--green);
+  white-space: nowrap;
+  font-size: 14px;
+  min-height: 44px;
+}
+.chapters li small {
+  font-weight: 450;
+}
+.chapters li a:hover,
+.chapter-reader small a {
+  text-decoration: underline;
+}
+.chapters .dot:not(.done) {
+  background: var(--sage);
+}
+.chapter-reader {
+  max-width: 760px;
+}
+.chapter-reader article {
+  margin: 24px 0;
+}
+.chapter-reader h1 {
+  margin: 16px 0 6px;
+}
+.chapter-reader section {
+  margin-top: 32px;
+}
+.chapter-reader .passage {
+  font:
+    450 21px/1.95 Dev,
+    sans-serif;
+  margin-top: 8px;
+  white-space: pre-line;
+}
+.chapter-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin: 32px 0 15px;
+}
+.practice {
+  margin-top: 22px;
+  display: grid;
+  gap: 6px;
+}
+.practice summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--green);
+  line-height: 1.6;
+  padding: 10px 0;
+}
+.practice a {
+  min-height: 44px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.chapter-actions button:disabled {
+  opacity: 1;
+}
+.journey-totals {
+  max-width: 930px;
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.journey-totals .row {
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.journey-totals strong {
+  font: 24px var(--serif);
+  display: block;
+}
+.journey-totals .quiet {
+  min-height: 44px;
+}
+.journey-totals button.primary {
+  padding: 12px 17px;
+}
+#community {
+  max-width: 930px;
+  margin: auto;
+  scroll-margin-top: 15px;
+}
+@media (max-width: 640px) {
+  .chapters li {
+    gap: 10px;
+    grid-template-columns: 32px 1fr auto;
+  }
+  .chapters .dot {
+    width: 32px;
+    height: 32px;
+  }
+  .chapter-reader .passage {
+    font-size: 18px;
+  }
+  .journey-totals .row {
+    gap: 14px;
+  }
+  .journey-totals .primary {
+    font-size: 14px;
+  }
+  .chapter-listen {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .chapter-listen svg {
+    width: 16px;
+  }
+  .practice {
+    margin: 8px 0;
+  }
+}

@@ -5,7 +5,7 @@ function busy() {
   return (
     document.hidden ||
     document.querySelector(
-      '.reader, .ab-content, dialog[open], [aria-label="Stop preview"], #sync-warning:not([hidden]), #keyform input:not(:placeholder-shown)',
+      '.reader, .chapter-reader, .ab-content, dialog[open], [aria-label="Stop preview"], #sync-warning:not([hidden]), #keyform input:not(:placeholder-shown)',
     )
   );
 }

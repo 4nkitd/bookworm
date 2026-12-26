@@ -10,6 +10,7 @@ test("reading a book again preserves start order and updates the resume position
   recordVisit(state, "veda", "read", 2, 300);
   const restored = readProgress(JSON.parse(JSON.stringify(state)));
   expect(restored.history.veda).toEqual({
+    chapter:null,
     started: 100,
     updated: 300,
     mode: "read",

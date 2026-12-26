@@ -17,6 +17,10 @@ import {
 } from "./library.js";
 import { mountGoogle } from "./google.js";
 import { registerUpdates } from "./updates.js";
+import { shareJourney } from "./share-journey.js";
+import { mountLeaderboard } from "./leaderboard.js";
+import { statsFor } from "../stats.js";
+import { showChapters } from "./chapters.js";
 import { mountAudiobook } from "./audiobook.js";
 import { mountPicker } from "./language-picker.js";
 import { englishNames, bcp47 } from "../languages.js";
@@ -206,7 +210,9 @@ function home() {
   const b = current,
     l = b.lessons[idx],
     started = !!state.history[b.id],
-    audioMode = listeningNow(b, state);
+    audioMode = listeningNow(b, state),
+    chapter =
+      state.history[b.id]?.mode === "chapter" && state.history[b.id].chapter;
   const day = (new Date().getDay() + 6) % 7;
   const name = user
     ? user.email
@@ -215,7 +221,7 @@ function home() {
         .slice(0, 24)
     : "";
   return `<h1>${started ? "Welcome back" : "Welcome"}${name ? ", " + esc(name.charAt(0).toUpperCase() + name.slice(1)) : ""}</h1>
- <article class="hero">${landscape}<div><div class="tag">${icon(audioMode ? "Headphones" : "BookOpen")}${audioMode ? "Continue listening" : started ? "Continue learning" : "Start learning"}</div><h1>${esc(b.title)}</h1><p>${audioMode ? audioLabel(state.gita) : esc(l.reference) + " · " + esc(l.title)}</p>${audioMode ? link("gita", "Resume audiobook", "Headphones") : link(started ? lessonUrl(b, idx) : path(b), started ? "Resume lesson" : "Open book", "BookOpen")}</div></article>
+ <article class="hero">${landscape}<div><div class="tag">${icon(audioMode ? "Headphones" : "BookOpen")}${audioMode ? "Continue listening" : started ? "Continue learning" : "Start learning"}</div><h1>${esc(b.title)}</h1><p>${audioMode ? audioLabel(state.gita) : chapter ? `Chapter ${chapter} · Hindi` : esc(l.reference) + " · " + esc(l.title)}</p>${audioMode ? link("gita", "Resume audiobook", "Headphones") : chapter ? link("chapter/" + chapter, "Resume chapter", "BookOpen") : link(started ? lessonUrl(b, idx) : path(b), started ? "Resume lesson" : "Open book", "BookOpen")}</div></article>
  <div class="week card line"><div><h3>${streak()} day streak</h3><small>${state.days.includes(date()) ? "Daily goal complete" : "One lesson a day"}</small></div><div class="line days">${[
    ..."MTWTFSS",
  ]
@@ -237,12 +243,23 @@ function shelf() {
  <div class="grid library-grid">${list.map((b) => shelfCard(b, state, count)).join("")}</div><p id="empty" role="status" ${list.length ? "hidden" : ""}>${list.length ? "No matching books." : user ? "No uploads yet. Import your first book." : "Sign in to see your uploads."}</p>
  <p>${user ? "Private imports" : "Sign in to import your own books"} · EPUB, text PDF, TXT or Markdown</p>`;
 }
+function personalStats() {
+  return {
+    ...statsFor(
+      state,
+      uploads.map((b) => ({ id: b.id, total: b.lessons.length })),
+    ),
+    streak: streak(),
+    chapters: state.chapters.length,
+  };
+}
 function journey() {
+  const stats = personalStats();
   return (
+    `<div class="journey-totals"><h1>Your journey</h1>${btn("share-journey", "Share journey", "Share2")}</div>
+     <div class="journey-totals card pad"><div class="row">${["minutes", "books", "lessons", "streak"].map((k) => `<div><strong>${stats[k]}</strong><small>${k === "streak" ? "day streak" : stats[k] === 1 ? k.slice(0, -1) : k}</small></div>`).join("")}</div>${btn("rankings", "Leaderboard ↓", "", "quiet")}</div>` +
     timeline(all(), state, count) +
-    (!user
-      ? `<div class="journey-account"><span>Reading as a guest? Create an account to keep this journey across devices.</span>${btn("register", "Create account", "", "outline")}</div>`
-      : "")
+    '<div id="community"></div>'
   );
 }
 function book() {
@@ -266,9 +283,17 @@ function book() {
   const full = b.id === "gita";
   const preview = isPreview(b);
   const from = history.state?.from === "#journey" ? "journey" : "shelf";
-  return `<div class="line book-top">${link(from, from === "journey" ? "Journey" : "Bookshelf", "ChevronLeft", "return-link")}<div class="row book-tools">${curated.includes(b) ? symbol("share-book", "Share book", "Share2") : ""}${btn("switch", "Switch book", "LibraryBig", "outline")}</div></div><div class="journey book-detail"><div class="summary">${cover(b)}<div><span class="format">${format(b)}</span><h2>${esc(b.title)}</h2>
-  ${full ? `<p>18 chapters · 700 verse meanings<br>1 hr 43 min · Free to listen</p>${state.gita ? `${bar(state.gita.percent)}<small>${audioLabel(state.gita)}</small>` : ""}${link("gita", state.gita ? "Resume audiobook" : "Play audiobook", "Headphones")}` : `<p>${esc(b.subtitle)}</p>${big && n > 0 ? link(lessonUrl(b, n), `Continue at lesson ${n + 1}`, "BookOpen", "quiet") : ""}`}
-  ${uploads.includes(b) ? btn("remove", "Delete book", "Trash2", "quiet") : ""}</div></div><div class="book-actions"><h2>${full ? "Guided lessons" : preview ? "Preview lessons" : "Your lessons"}</h2><p>${full ? "Five selected passages to read, listen to and discuss." : preview ? "Five selected passages. The complete book is not available yet." : "Read your private book in short sections."}</p><small>${count(b)} of ${b.lessons.length} ${preview ? "preview " : ""}lessons complete</small>${bar(percent(b))}
+  const top = `<div class="line book-top">${link(from, from === "journey" ? "Journey" : "Bookshelf", "ChevronLeft", "return-link")}<div class="row book-tools">${curated.includes(b) ? symbol("share-book", "Share book", "Share2") : ""}${btn("switch", "Switch book", "LibraryBig", "outline")}</div></div><div class="journey book-detail"><div><div class="summary">${cover(b)}<div><span class="format">${format(b)}</span><h2>${esc(b.title)}</h2>
+  ${full ? `<p>18 chapters · 700 verse meanings<br>1 hr 43 min · Free to listen</p>${state.gita ? `${bar(state.gita.percent)}<small>${audioLabel(state.gita)}</small>` : ""}${link("gita", state.gita ? "Resume audiobook" : "Play audiobook", "Headphones")}<div>${link('chapter/'+(state.history.gita?.chapter||1),state.history.gita?.chapter?`Read chapter ${state.history.gita.chapter}`:'Start reading','BookOpen','quiet')}</div>` : `<p>${esc(b.subtitle)}</p>${big && n > 0 ? link(lessonUrl(b, n), `Continue at lesson ${n + 1}`, "BookOpen", "quiet") : ""}`}
+  ${uploads.includes(b) ? btn("remove", "Delete book", "Trash2", "quiet") : ""}</div></div>`;
+  if (full)
+    return (
+      top +
+      `<details class="practice"><summary>Practice with five verses · ${count(b)}/5</summary><small>Compare meanings in 24 languages, answer a question and write a reflection.</small>${b.lessons.map((l, i) => link(lessonUrl(b, i), `${esc(l.title)} · ${esc(l.reference.split(" ").at(-1))}`, completed.has(lid(b, i)) ? "Check" : "BookOpen", "")).join("")}</details></div><div class="chapters" aria-live="polite">Loading chapters…</div></div>`
+    );
+  return (
+    top +
+    `</div><div class="book-actions"><h2>${preview ? "Preview lessons" : "Your lessons"}</h2><p>${preview ? "Five selected passages. The complete book is not available yet." : "Read your private book in short sections."}</p><small>${count(b)} of ${b.lessons.length} ${preview ? "preview " : ""}lessons complete</small>${bar(percent(b))}
  <div class="trail ${big ? "long" : ""}">${landscape}${pages}<div class="nodes">${b.lessons
    .slice(first, end)
    .map((l, offset) => {
@@ -278,7 +303,8 @@ function book() {
    })
    .join(
      "",
-   )}</div>${pages}${big ? "" : '<img class="buddy" src="/worm.svg" alt="">'}</div></div></div>`;
+   )}</div>${pages}${big ? "" : '<img class="buddy" src="/worm.svg" alt="">'}</div></div></div>`
+  );
 }
 const lesson = () => current.lessons[idx];
 const key = () => lid(current, idx);
@@ -322,8 +348,54 @@ function narrators() {
     .map(control)
     .join("")}</details>`;
 }
-let closeAudiobook;
+let closeAudiobook,
+  readingSince,
+  readingTimer,
+  activeUntil = 0,
+  chapterNumber;
+function beginReading() {
+  if (document.hidden || readingSince !== undefined) return;
+  readingSince = performance.now();
+  activeUntil = readingSince + 90000;
+  readingTimer = setInterval(flushReading, 30000);
+}
+function flushReading() {
+  if (readingSince === undefined) return;
+  const now = performance.now();
+  const seconds = Math.floor(
+    (Math.min(now, activeUntil) - readingSince) / 1000,
+  );
+  readingSince = now;
+  if (seconds > 0) {
+    state.readingSeconds += Math.min(seconds, 90);
+    save();
+  }
+}
+for (const event of ["scroll", "keydown", "pointerdown"])
+  window.addEventListener(
+    event,
+    () => {
+      if (readingSince === undefined) return;
+      if (performance.now() > activeUntil) flushReading();
+      activeUntil = performance.now() + 90000;
+    },
+    { passive: true },
+  );
+function stopReading() {
+  flushReading();
+  clearInterval(readingTimer);
+  readingSince = undefined;
+}
+window.addEventListener("pagehide", stopReading);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopReading();
+  else if (checkedReader() && readingSince === undefined) beginReading();
+});
+function checkedReader() {
+  return $(".reader .passage,.chapter-reader article");
+}
 function render(autoplay = false) {
+  stopReading();
   closeAudiobook?.();
   closeAudiobook = undefined;
   if (noteTimer) save();
@@ -343,6 +415,32 @@ function render(autoplay = false) {
     route = "book";
   }
   const latest = recent(all(), state);
+  const resumeChapter =
+    route === "resume" &&
+    state.history.gita?.mode === "chapter" &&
+    latest?.id === "gita";
+  if (route === "chapter" || resumeChapter) {
+    route = "chapter";
+    chapterNumber = resumeChapter ? state.history.gita.chapter : Number(id);
+    if (
+      !Number.isInteger(chapterNumber) ||
+      chapterNumber < 1 ||
+      chapterNumber > 18
+    )
+      return go("book/gita");
+    document.title = `Chapter ${chapterNumber} · Bhagavad Gita · Bookworm`;
+    app.innerHTML = '<main class="chapter-reader">Opening chapter…</main>';
+    const root = $(".chapter-reader");
+    showChapters(root, state, chapterNumber).then((loaded) => {
+      if (!loaded || !root.isConnected) return;
+      recordVisit(state, "gita", "chapter", chapterNumber);
+      state.welcomed = true;
+      save();
+      beginReading();
+    });
+    window.scrollTo(0, 0);
+    return;
+  }
   if (route === "resume" && latest && listeningNow(latest, state))
     route = "gita";
   if (route === "gita") {
@@ -351,9 +449,12 @@ function render(autoplay = false) {
     const owner = state;
     closeAudiobook = mountAudiobook($("main"), {
       autoplay: autoplay === true,
+      startChapter: Number.isInteger(+id) && +id >= 1 && +id <= 18 ? +id : null,
       progress: state.gita,
       saveProgress(progress) {
         if (owner !== state) return;
+        if (id && location.hash.startsWith("#gita/"))
+          history.replaceState(history.state, "", "#gita");
         state.gita = progress;
         recordVisit(state, "gita", "audio");
         state.welcomed = true;
@@ -430,6 +531,7 @@ function render(autoplay = false) {
       save();
     }
     app.innerHTML = reader();
+    beginReading();
     const tools = document.createElement("div");
     $(".reader article").append(tools);
     const entry = key();
@@ -459,6 +561,22 @@ function render(autoplay = false) {
     const view = { shelf, journey, profile, home, book };
     if (!Object.hasOwn(view, route)) route = "home";
     app.innerHTML = header() + `<main>${view[route]()}</main>`;
+    if (route === "book" && current.id === "gita")
+      showChapters($(".chapters"), state);
+    if (route === "journey") {
+      const root = $("#community");
+      pending.then(() => {
+        if (root.isConnected)
+          mountLeaderboard(root, {
+            signedIn: !!user,
+            login: () => {
+              afterLogin = "rankings";
+              login();
+            },
+            stats: personalStats(),
+          });
+      });
+    }
     if (route === "profile" && user)
       Promise.resolve(mountReminders($("#notifications"))).catch((e) =>
         toast(e.message),
@@ -735,6 +853,11 @@ async function signedIn(profile) {
   }
   await loadBooks();
   dialog.close();
+  if (destination === "rankings") {
+    render();
+    $("#community").scrollIntoView();
+    return;
+  }
   if (destination === "import") {
     render();
     return importBook();
@@ -821,6 +944,24 @@ document.addEventListener("input", (e) => {
 async function act(button) {
   const [action, arg] = button.dataset.act.split(":");
   switch (action) {
+    case "share-journey":
+      return shareJourney(personalStats());
+    case "rankings":
+      return $("#community").scrollIntoView();
+    case "read-chapter": {
+      if (route !== "chapter" || state.chapters.includes(chapterNumber)) return;
+      state.chapters.push(chapterNumber);
+      if (!state.days.includes(date())) state.days.push(date());
+      state.activity = [
+        ...state.activity,
+        { day: date(), hour: new Date().getHours() },
+      ].slice(-90);
+      save();
+      button.disabled = true;
+      button.textContent = "Chapter read ✓";
+      toast(`${state.chapters.length} of 18 chapters read`);
+      return;
+    }
     case "intro":
       return listen(state.lang, button);
     case "first-language":
@@ -1147,7 +1288,7 @@ document.addEventListener("click", (e) => {
         history.replaceState(history.state, "", target);
       else history.pushState({ from: location.hash }, "", target);
     }
-    return render(target === "#gita");
+    return render(target === "#gita" || target.startsWith("#gita/"));
   }
   const button = e.target.closest("[data-act]");
   if (button) act(button).catch(error);

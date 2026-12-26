@@ -12,6 +12,7 @@
 }
 body:has(
     .reader,
+    .chapter-reader,
     .ab-content,
     [aria-label="Stop preview"],
     #sync-warning:not([hidden]),

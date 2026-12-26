@@ -131,7 +131,8 @@ def smoke(context, origin):
     expect(action('listen')).to_have_attribute('aria-label', 'Play narration')
     assert speech[-1] == {'lang': 'en', 'voice': 'aditi_en_stories', 'text': lessons[1]['en']}
     loc('.back').click()
-    expect(loc('.book-actions')).to_contain_text(f'1 of {len(lessons)} lessons complete')
+    expect(loc('.practice summary')).to_contain_text(f'1/{len(lessons)}')
+    expect(loc('.chapters li')).to_have_count(18)
 
     navigate('shelf')
     action('import').click()

@@ -25,7 +25,10 @@ function prepare(chapter) {
 
 const ms = (seconds) => Math.round(seconds * 1000);
 
-export function mountAudiobook(element, { progress, saveProgress, autoplay }) {
+export function mountAudiobook(
+  element,
+  { progress, saveProgress, autoplay, startChapter },
+) {
   const controller = new AbortController();
   const { signal } = controller;
   const audio = new Audio();
@@ -197,6 +200,7 @@ export function mountAudiobook(element, { progress, saveProgress, autoplay }) {
         `Chapter ${chapter.number} of ${chapters.length}`;
       find(".ab-player h2").textContent = chapter.title;
       find(".ab-english").textContent = chapter.english;
+      find(".ab-read").href = "#chapter/" + chapter.number;
       find(".ab-total").textContent = clock(chapter.duration);
       find("input").max = chapter.duration;
       find(".ab-prev").disabled = index === 0;
@@ -376,6 +380,7 @@ export function mountAudiobook(element, { progress, saveProgress, autoplay }) {
             <select aria-label="Playback speed">${[0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => `<option value="${rate}" ${rate === 1 ? "selected" : ""}>${rate}×</option>`).join("")}</select>
           </div>
           <h2 lang="hi"></h2><p class="ab-english"></p>
+          <a class="ab-read quiet">${icon("BookOpen")}Read this chapter</a>
           <input type="range" min="0" step="any" aria-label="Chapter position">
           <small class="ab-row"><span class="ab-time"></span><span class="ab-total"></span></small>
           <div class="ab-controls">
@@ -411,9 +416,10 @@ export function mountAudiobook(element, { progress, saveProgress, autoplay }) {
       find(".ab-list [aria-current]")?.focus();
     };
     const index = chapters.findIndex(
-      (item) => item.number === progress?.chapter,
+      (item) => item.number === (startChapter || progress?.chapter),
     );
-    const resume = index >= 0 && Number.isFinite(progress?.seconds);
+    const resume =
+      !startChapter && index >= 0 && Number.isFinite(progress?.seconds);
     select(Math.max(0, index), resume ? progress.seconds : 0, autoplay);
     if (finished && autoplay) select(0, 0, true);
   }
