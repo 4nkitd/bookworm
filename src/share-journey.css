@@ -1,0 +1,34 @@
+.share-journey {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.share-journey textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  color: inherit;
+  background: var(--paper);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.share-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.share-actions > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.share-actions > :is(button, a) {
+  padding: 10px 8px;
+  text-align: center;
+}
+.share-actions a:not([href]) {
+  cursor: default;
+  opacity: 0.6;
+}

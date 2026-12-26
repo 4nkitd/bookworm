@@ -1,0 +1,97 @@
+.leaderboard {
+  margin-block: 24px;
+  padding: clamp(16px, 3vw, 28px);
+  font-variant-numeric: tabular-nums;
+}
+.lb-heading,
+.lb-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.lb-heading {
+  justify-content: space-between;
+}
+.lb-heading [role="group"] {
+  display: flex;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  padding: 3px;
+}
+.lb-heading button {
+  padding-inline: 16px;
+  border-radius: inherit;
+}
+.lb-heading [aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+.leaderboard summary {
+  cursor: pointer;
+  line-height: 44px;
+  color: var(--green);
+  font-weight: 650;
+}
+.leaderboard details small,
+.leaderboard [role="alert"]:not(:empty) {
+  margin-bottom: 8px;
+}
+.leaderboard [role="alert"] {
+  font-weight: 700;
+  color: var(--ink);
+}
+.lb-account,
+.lb-results {
+  margin-top: 14px;
+}
+.lb-actions strong {
+  overflow-wrap: anywhere;
+}
+.lb-actions span {
+  margin-right: auto;
+  color: var(--muted);
+}
+.leaderboard form {
+  max-width: 380px;
+  gap: 8px;
+  margin-block: 12px;
+}
+.leaderboard input {
+  margin-top: 6px;
+}
+.leaderboard table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 15px;
+}
+.leaderboard :is(th, td) {
+  padding: 12px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: inherit;
+}
+.leaderboard tr > :first-child {
+  width: 4rem;
+  text-align: center;
+}
+.leaderboard th[scope="row"] {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.leaderboard tr > :last-child {
+  text-align: right;
+  font-weight: 700;
+}
+.leaderboard thead {
+  color: var(--muted);
+  font-size: 14px;
+}
+.leaderboard .lb-me {
+  background: var(--sage);
+  color: var(--green);
+}
+.leaderboard tfoot {
+  border-top: 3px solid var(--card);
+}
