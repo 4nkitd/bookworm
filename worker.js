@@ -2,6 +2,7 @@ import { reminders, scheduled } from './reminders.js';
 import { voices } from './voices.js';
 import {englishNames} from './languages.js';
 import { learning } from './learning.js';
+import { leaderboard,refreshRank } from './leaderboard.js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 const encoder = new TextEncoder();
@@ -412,13 +413,16 @@ async function api(request, env, url) {
   const bookId = route.match(/^(?:GET|DELETE) \/api\/books\/([a-f0-9-]{36})$/)?.[1];
   const study = /^POST \/api\/(explain|direct-translate|assess|transcribe|dictate)$/.test(route);
   const usesSarvam = study || route === 'POST /api/speech' || route === 'POST /api/translate';
-  if (!bookId && !usesSarvam && url.pathname !== '/api/reminders' &&
+  const ranking=url.pathname==='/api/leaderboard'&&['GET','PUT','DELETE'].includes(request.method);
+  if (!ranking && !bookId && !usesSarvam && url.pathname !== '/api/reminders' &&
       !['GET /api/me', 'PUT /api/state', 'PUT /api/key', 'GET /api/books', 'POST /api/books'].includes(route)) fail(404, 'Not found');
   const columns = route === 'GET /api/me' ? fields : usesSarvam ? 'id, sarvam_key' : 'id, email';
   const account = hash && await db.prepare(`SELECT ${columns} FROM accounts
     JOIN sessions ON account_id = id WHERE token_hash = ? AND expires_at > unixepoch()`)
     .bind(hash).first();
+  if(ranking&&request.method==='GET')return leaderboard(db,account,'GET',url.searchParams.get('by'));
   if (!account) fail(401, 'Sign in required');
+  if(ranking)return leaderboard(db,account,request.method,null,request.method==='PUT'?await body(request):null);
   if ((usesSarvam || route==='POST /api/books') && env.USAGE_LIMIT) {
     if (!(await env.USAGE_LIMIT.limit({key:String(account.id)})).success)fail(429,'Please wait a minute before trying again.');
   }
@@ -445,6 +449,7 @@ async function api(request, env, url) {
       await db.prepare(`UPDATE accounts SET progress = json_set(?, '$._revision',
         coalesce(json_extract(progress, '$._revision'),0)+1) WHERE id = ?`)
         .bind(JSON.stringify(input.state),account.id).run();
+      await refreshRank(db,account.id);
       return json({ok:true});
     }
     const version=input.revision;
@@ -454,6 +459,7 @@ async function api(request, env, url) {
       AND coalesce(json_extract(progress, '$._revision'),0) = ? RETURNING id`)
       .bind(JSON.stringify({...input.state,_revision:revision}),account.id,version).first();
     if(!updated)fail(409,'Progress has changed');
+    await refreshRank(db,account.id);
     return json({ ok:true,revision });
   }
   if (typeof input.key !== 'string' || input.key.length > 4096) fail(400, 'Invalid key');

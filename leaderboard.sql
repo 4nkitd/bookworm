@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS leaderboard (
+  account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  normalized TEXT NOT NULL UNIQUE,
+  minutes INTEGER NOT NULL,
+  books INTEGER NOT NULL
+);

@@ -28,7 +28,7 @@ test('private Worker APIs', async t => {
   t.after(() => mf.dispose());
   const db = await mf.getD1Database('DB');
   const bucket = await mf.getR2Bucket('PRIVATE');
-  for (const file of ['schema.sql', 'reminders.sql']) {
+  for (const file of ['schema.sql', 'reminders.sql','leaderboard.sql']) {
     await db.exec(readFileSync(file, 'utf8').replace(/\s+/g, ' ').replaceAll(';', ';\n'));
   }
   async function api(cookie, method, path, data, status = 200) {
@@ -134,4 +134,20 @@ test('private Worker APIs', async t => {
   assert.equal((await bucket.list({ prefix: 'books/' })).objects.length, 0);
   assert.deepEqual(await (await api(a, 'GET', 'books')).json(), { books: [] });
   assert.equal(calls.length, 6);
+  const board=async (cookie,by='minutes')=>(await api(cookie,'GET','leaderboard?by='+by)).json();
+  assert.deepEqual(await board(null),{rows:[],mine:null});
+  await api(a,'PUT','leaderboard',{name:'पाठक एक'});
+  await api(b,'PUT','leaderboard',{name:'Reader B'});
+  await api(a,'PUT','state',{state:{readingSeconds:120,done:['gita:0']}});
+  await api(a,'PUT','state',{state:{readingSeconds:120,done:['gita:0']},revision:3});
+  await api(b,'PUT','state',{state:{readingSeconds:60,chapters:Array.from({length:18},(_,i)=>i+1)},revision:2});
+  assert.equal((await board(a)).mine.rank,1);
+  assert.equal((await board(b,'books')).mine.rank,1);
+  assert.deepEqual((await board(null)).rows[0],{name:'पाठक एक',minutes:2,books:0,me:false,rank:1});
+  await api(a,'PUT','leaderboard',{name:'reader b'},409);
+  await api(a,'PUT','leaderboard',{name:'Page turner'});
+  assert.equal((await board(a)).mine.name,'Page turner');
+  await api(a,'DELETE','leaderboard');
+  await api(b,'DELETE','leaderboard');
+  assert.deepEqual(await board(null),{rows:[],mine:null});
 });
