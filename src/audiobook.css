@@ -2,6 +2,26 @@
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
+.ab-book .ab-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  color: var(--green);
+  font-weight: 700;
+}
+.ab-panel .ab-row > div {
+  text-align: left;
+}
+.ab-listened {
+  display: block;
+}
+.ab-book > p a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .ab-content {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
@@ -58,7 +78,7 @@
 .ab-controls {
   margin-top: 10px;
   justify-content: center;
-  gap: 24px;
+  gap: clamp(8px, 4vw, 24px);
 }
 .ab-controls .ab-play {
   width: 64px;
@@ -123,61 +143,10 @@
     max-height: none;
   }
 }
-.ab-banner {
-  display: flex;
-  width: 100%;
-  border-radius: 18px;
-  background: var(--sage);
-  padding: 18px 24px;
-  gap: 16px;
-  margin: 20px 0;
-  line-height: 1.5;
-}
-.ab-banner .ab-symbol {
-  border-radius: 50%;
-  background: var(--card);
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  flex: none;
-}
-.ab-banner span:last-child {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--green);
-  margin-left: auto;
-  font-weight: 700;
-}
-.ab-banner span:last-child svg {
-  width: 16px;
-  fill: currentColor;
-}
-.ab-banner small {
-  font-weight: 450;
-}
 .intro a[href="#gita"] {
   display: flex;
   width: fit-content;
   min-height: 44px;
-}
-@media (max-width: 640px) {
-  .ab-banner {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 6px 12px;
-    padding: 15px;
-  }
-  .ab-banner .ab-symbol {
-    width: 37px;
-    height: 37px;
-  }
-  .ab-banner span:last-child {
-    grid-column: 2;
-    margin: 0;
-    font-size: 14px;
-  }
 }
 .ab-jump {
   display: none;

@@ -1,5 +1,6 @@
 import { esc, icon } from "./ui.js";
 import "./audiobook.css";
+import { coverage } from "./listening.js";
 
 function clock(seconds) {
   const minutes = Math.floor(seconds / 60);
@@ -22,7 +23,9 @@ function prepare(chapter) {
   return { ...chapter, duration };
 }
 
-export function mountAudiobook(element, { progress, saveProgress }) {
+const ms = (seconds) => Math.round(seconds * 1000);
+
+export function mountAudiobook(element, { progress, saveProgress, autoplay }) {
   const controller = new AbortController();
   const { signal } = controller;
   const audio = new Audio();
@@ -37,6 +40,46 @@ export function mountAudiobook(element, { progress, saveProgress }) {
   let scrubbing = false;
   let attempt = 0;
   let objectUrl, loading;
+  let listened = {},
+    percent = 0;
+  let started = false;
+  let trackStarted = false;
+
+  function showCoverage() {
+    let total = 0,
+      heard = 0;
+    for (const item of chapters) {
+      total += ms(item.duration);
+      const ranges = listened[item.number] || [];
+      for (let i = 0; i < ranges.length; i += 2)
+        heard += ranges[i + 1] - ranges[i];
+    }
+    percent = Math.floor((100 * heard) / total);
+    find(".ab-listened").textContent = `${percent}% of audiobook listened`;
+  }
+
+  function record() {
+    if (!trackStarted) return;
+    const previous = listened[chapter.number] || [];
+    const ranges = [...previous];
+    const played = audio.played;
+    for (let i = 0; i < played.length; i++) {
+      const end = played.end(i);
+      const to =
+        end >= audio.duration - 0.001
+          ? track.duration
+          : Math.min(end, track.duration);
+      ranges.push(ms(track.offset + played.start(i)), ms(track.offset + to));
+    }
+    const next = coverage(ranges, ms(chapter.duration));
+    if (
+      next.length === previous.length &&
+      next.every((v, i) => v === previous[i])
+    )
+      return;
+    listened = { ...listened, [chapter.number]: next };
+    showCoverage();
+  }
 
   function position() {
     return (
@@ -45,14 +88,16 @@ export function mountAudiobook(element, { progress, saveProgress }) {
   }
 
   function save(force = false) {
-    if (!track) return;
+    if (!started) return;
+    record();
     const seconds = position();
     if (
       lastSaved?.chapter === chapter.number &&
-      Math.abs(seconds - lastSaved.seconds) < (force ? 0.01 : 15)
+      Math.abs(seconds - lastSaved.seconds) < (force ? 0.01 : 15) &&
+      (!force || lastSaved.listened === listened)
     )
       return;
-    lastSaved = { chapter: chapter.number, seconds };
+    lastSaved = { chapter: chapter.number, seconds, listened, percent };
     saveProgress(lastSaved);
   }
 
@@ -141,6 +186,7 @@ export function mountAudiobook(element, { progress, saveProgress }) {
   }
 
   function select(index, seconds, autoplay, reload = false) {
+    record();
     const next = chapters[index];
     seconds = Math.max(0, Math.min(seconds, next.duration));
     if (seconds === next.duration && chapters[index + 1])
@@ -166,6 +212,7 @@ export function mountAudiobook(element, { progress, saveProgress }) {
     if (target !== track || reload || audio.error || wasFinished) {
       attempt++;
       audio.pause();
+      trackStarted = false;
       track = target;
       find(".ab-retry").hidden = true;
       find(".ab-verses").textContent =
@@ -179,7 +226,10 @@ export function mountAudiobook(element, { progress, saveProgress }) {
     if (finished) {
       attempt++;
       audio.pause();
-      setPlaying(false, "Audiobook complete");
+      setPlaying(
+        false,
+        percent === 100 ? "Audiobook complete" : "End of audiobook",
+      );
     } else {
       applyPosition();
       if (autoplay && (!playing || audio.paused)) play();
@@ -249,7 +299,13 @@ export function mountAudiobook(element, { progress, saveProgress }) {
     audio.addEventListener(
       "playing",
       () => {
-        if (!audio.paused) setPlaying(true);
+        if (audio.paused || loading || finished) return;
+        setPlaying(true);
+        trackStarted = true;
+        if (!started) {
+          started = true;
+          save(true);
+        }
       },
       { signal },
     );
@@ -293,8 +349,9 @@ export function mountAudiobook(element, { progress, saveProgress }) {
 
   async function load() {
     root.innerHTML = `
+      <a class="ab-back" href="#book/gita">${icon("ChevronLeft")} Back to Bhagavad Gita</a>
       <h1>Bhagavad Gita</h1>
-      <p>All 700 verse meanings in Hindi · Narrated by Simran with Sarvam Bulbul</p>
+      <p>Full Hindi audiobook · 18 chapters · 700 verse meanings<br>Narrated by Simran with Sarvam Bulbul</p>
       <div class="ab-content"><p role="status">Loading chapters…</p></div>
       <small>Hindi meanings adapted from <a href="https://readgita.com/" target="_blank" rel="noopener noreferrer">ReadGita.com</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></small>
     `;
@@ -315,7 +372,7 @@ export function mountAudiobook(element, { progress, saveProgress }) {
       <div class="ab-player">
         <button class="ab-jump">Browse chapters ↓</button>
         <div class="ab-panel">
-          <div class="ab-row"><strong class="ab-number"></strong>
+          <div class="ab-row"><div><strong class="ab-number"></strong><small class="ab-listened"></small></div>
             <select aria-label="Playback speed">${[0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => `<option value="${rate}" ${rate === 1 ? "selected" : ""}>${rate}×</option>`).join("")}</select>
           </div>
           <h2 lang="hi"></h2><p class="ab-english"></p>
@@ -339,6 +396,15 @@ export function mountAudiobook(element, { progress, saveProgress }) {
           )
           .join("")}
       </section>`;
+    for (const item of chapters) {
+      const ranges = progress?.listened?.[item.number];
+      if (Array.isArray(ranges))
+        listened[item.number] = coverage(
+          ranges.slice(0, 128),
+          ms(item.duration),
+        );
+    }
+    showCoverage();
     bind();
     find(".ab-jump").onclick = () => {
       find(".ab-list").scrollIntoView({ block: "start" });
@@ -348,8 +414,8 @@ export function mountAudiobook(element, { progress, saveProgress }) {
       (item) => item.number === progress?.chapter,
     );
     const resume = index >= 0 && Number.isFinite(progress?.seconds);
-    select(Math.max(0, index), resume ? progress.seconds : 0, false);
-    lastSaved = { chapter: chapter.number, seconds: position() };
+    select(Math.max(0, index), resume ? progress.seconds : 0, autoplay);
+    if (finished && autoplay) select(0, 0, true);
   }
 
   load();

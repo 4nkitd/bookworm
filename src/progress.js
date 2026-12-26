@@ -1,4 +1,5 @@
 import { languages } from "../languages.js";
+import { listening } from "./listening.js";
 const sets = ["done", "marks", "days"];
 const maps = ["voices", "translations", "notes"];
 
@@ -11,19 +12,13 @@ export function readProgress(value) {
         : "hi",
     theme: ["day", "night", "auto"].includes(raw.theme) ? raw.theme : "day",
     welcomed: !!raw.welcomed,
+    history: {},
     activity: Array.isArray(raw.activity) ? raw.activity.slice(-90) : [],
     _revision: Number.isSafeInteger(raw._revision) ? raw._revision : 0,
   };
   if (typeof raw.last?.book === "string" && Number.isInteger(raw.last.index))
     result.last = raw.last;
-  if (
-    Number.isInteger(raw.gita?.chapter) &&
-    raw.gita.chapter >= 1 &&
-    raw.gita.chapter <= 18 &&
-    Number.isFinite(raw.gita.seconds) &&
-    raw.gita.seconds >= 0
-  )
-    result.gita = { chapter: raw.gita.chapter, seconds: raw.gita.seconds };
+  if (raw.gita) result.gita = listening(raw.gita);
   for (const k of sets)
     result[k] = [
       ...new Set(
@@ -36,12 +31,76 @@ export function readProgress(value) {
     result[k] = Object.fromEntries(
       Object.entries(raw[k] || {}).filter(([, v]) => typeof v === "string"),
     );
+  for (const [id, entry] of Object.entries(raw.history || {})) {
+    if (!entry) continue;
+    result.history[id] = {
+      started: Number(entry.started) || 0,
+      updated: Number(entry.updated) || 0,
+      mode: entry.mode === "audio" && id === "gita" ? "audio" : "read",
+      index: Number.isInteger(entry.index) ? entry.index : null,
+    };
+  }
+  for (const ref of [
+    ...result.done,
+    ...result.marks,
+    ...Object.keys(result.notes),
+  ]) {
+    const [id] = ref.split(":");
+    result.history[id] ??= {
+      started: 0,
+      updated: 0,
+      mode: "read",
+      index: null,
+    };
+  }
+  if (result.last)
+    result.history[result.last.book] ??= {
+      started: 0,
+      updated: 0,
+      mode: "read",
+      index: result.last.index,
+    };
+  if (result.gita)
+    result.history.gita ??= {
+      started: 0,
+      updated: 0,
+      mode: "audio",
+      index: null,
+    };
   return result;
+}
+
+export function recordVisit(state, book, mode, index, now = Date.now()) {
+  const prior = state.history[book];
+  state.history[book] = {
+    started: prior?.started ?? now,
+    updated: now,
+    mode,
+    index: index ?? prior?.index ?? null,
+  };
 }
 
 export function mergeProgress(previous, local, remote) {
   const merged = readProgress(remote);
-  for (const k of ["lang", "theme", "welcomed", "last", "gita"]) {
+  for (const id of Object.keys(previous.history))
+    if (!local.history[id]) delete merged.history[id];
+  for (const [id, entry] of Object.entries(local.history)) {
+    if (JSON.stringify(previous.history[id]) === JSON.stringify(entry))
+      continue;
+    const old = merged.history[id];
+    if (!old) merged.history[id] = entry;
+    else
+      merged.history[id] = {
+        ...(old.updated > entry.updated ? old : entry),
+        started: Math.min(old.started, entry.started),
+      };
+  }
+  if (
+    local.gita &&
+    JSON.stringify(previous.gita) !== JSON.stringify(local.gita)
+  )
+    merged.gita = listening(local.gita, remote.gita);
+  for (const k of ["lang", "theme", "welcomed", "last"]) {
     if (JSON.stringify(previous[k]) !== JSON.stringify(local[k]))
       merged[k] = local[k];
   }
