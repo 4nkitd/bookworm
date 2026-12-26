@@ -20,15 +20,15 @@ python tests/share-journey.py
 python tests/community.py
 ```
 
-`review.py` exercises guest recovery, routing, preferences, localization, install events and pagination. `imports.py` and `reader.py` serve the local `dist/` files through Playwright and use fixture APIs. `google.py` replaces Google Identity Services and the callback API locally. `google.test.mjs` verifies the Worker against a test signing key. `intro.py` checks guest playback, offline replay and decoding of all starter MP3s. Its optional `--live` flag reads the deployed public assets (~26 MB) instead of localhost. None require third-party credentials.
+`review.py` exercises routing, preferences, localization, install events and pagination. `imports.py` and `reader.py` serve the local `dist/` files through Playwright with fixture APIs. `google.py` replaces Google Identity Services and the callback API locally. `google.test.mjs` verifies the Worker against a test signing key. `intro.py` checks sign-in, playback, offline denial and decoding of the 176 starter MP3s. Its optional `--live` flag checks the sign-in page only.
 
 Run from the project root with Python 3.10+, Node 22.16+, Bun and a **local** Wrangler instance. The script accepts only a port on `127.0.0.1`. Use local D1 and R2 bindings; never use remote bindings or a proxy to production.
 
-`python tests/gita.py` checks signed-out playback, seeking, automatic track and chapter transitions, saved position, replay, verse coverage and decoding of all 146 Hindi audiobook clips. Use `--live` for a read-only check against production (~49 MB). These checks do not evaluate pronunciation or the fidelity of the spoken words.
+`python tests/gita.py` checks authenticated playback, seeking, automatic track and chapter transitions, saved position, replay, verse coverage and decoding of all 146 Hindi audiobook clips. Use `--live` to confirm the production audiobook link requires login.
 
-`python tests/edge_journey.py` uses the Agent Browser CLI and installed Microsoft Edge on Windows. It checks the empty Journey, book selection, Gita playback, preview completion, back navigation and chronological history across reloads. Use `--live` for a guest-only walkthrough on Cloudflare.
+`python tests/edge_journey.py` uses Agent Browser CLI and installed Microsoft Edge on Windows. It checks registration, the empty Journey, book selection, Gita playback, preview completion, back navigation and chronological history across reloads. Use `--live` to confirm Journey requires login without creating a production account.
 
-`python tests/launch.py` serves the built files on a temporary loopback port, checks both free entry points at six viewport sizes, and simulates a second deployment with a real browser service worker. It verifies that the update stays hidden during a lesson and that a previously played clip and `/privacy` are available offline after upgrading. The native share action is simulated so the test can inspect the outgoing public URL.
+`python tests/launch.py` serves the built files on a temporary loopback port, checks the sign-in screen at six viewport sizes, and simulates a second deployment with a real browser service worker. It verifies that the update stays hidden during a lesson, offline library requests fail and `/privacy` remains available. The native share action is simulated.
 
 ## Setup
 
@@ -72,8 +72,8 @@ Success prints `Bookworm browser smoke test passed`. Failures exit nonzero. Each
 
 ## Coverage
 
-- Guest Hindi and English reading, comparison, night mode and bookmark persistence across reload.
-- Incorrect quiz answer, retry, completion, XP, guest progress carried into registration, sign-out and sign-in, saved preferences, daily goal and next lesson.
+- Sign-in required before catalog loading, Hindi and English reading, comparison, night mode and bookmark persistence across reload.
+- Incorrect quiz answer, retry, completion, XP, registration, sign-out across tabs, sign-in, saved preferences, daily goal and next lesson.
 - Hindi voice preview and English narration with request payload checks and real browser playback of silent WAV data.
 - Private two-lesson Markdown import, reload, reading, progress and deletion. At 390 × 844 the test checks the reader and all four navigation tabs for horizontal overflow.
 

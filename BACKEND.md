@@ -1,6 +1,6 @@
 # Bookworm backend
 
-`worker.js` runs on Cloudflare Workers with D1 (`DB`), private R2 (`PRIVATE`) and static assets (`ASSETS`). Install the project dependencies and use Wrangler 4 for the commands below. Build the frontend into `./dist` before starting the Worker. Only files in that directory should be public.
+`worker.js` runs on Cloudflare Workers with D1 (`DB`), private R2 (`PRIVATE`) and static assets (`ASSETS`). Install the project dependencies and use Wrangler 4 for the commands below. Build the frontend into `./dist` before starting the Worker. Keep `assets.run_worker_first` enabled. The Worker serves the sign-in shell and privacy page publicly and requires a session for book text, recordings and rankings. Serving `dist` from a standalone static host omits this check.
 
 ## Local setup
 
@@ -32,7 +32,7 @@ In [Google Auth Platform](https://console.cloud.google.com/auth/clients), create
 
 ## API
 
-Send JSON bodies with `Content-Type: application/json` (1 MiB limit), except for multipart book uploads. Errors return `{ "error": "..." }`. A profile contains `email`, `state` (initially `null`), and `hasKey` (boolean).
+Send JSON bodies with `Content-Type: application/json` (1 MiB limit), except for multipart uploads. Errors return `{ "error": "..." }`. A profile contains `email`, `state` (initially `null`), `hasKey` (boolean), and `expiresAt` (Unix seconds).
 
 | Request | Body | Success |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ Send JSON bodies with `Content-Type: application/json` (1 MiB limit), except for
 | `POST /api/books` | Multipart `file` (original) and `book` (JSON string) | `{book}` including its generated UUID |
 | `DELETE /api/books/:id` | None | `{ok:true}`; removes the original and extracted book |
 | `GET`, `PUT`, `DELETE /api/reminders` | Handled by `reminders.js` | Read, register or disable this account's push reminder; cron runs every 15 minutes |
-| `GET /api/leaderboard?by=minutes` | `minutes` or `books` | Public top 20, plus a participating signed-in reader’s own rank. Ties share a rank. |
+| `GET /api/leaderboard?by=minutes` | `minutes` or `books` | Signed-in readers see the top 20 and their own rank if participating. Ties share a rank. |
 | `PUT /api/leaderboard` | `{name}` | Explicitly join or rename. Public totals are computed from synced progress and the private library index. |
 | `DELETE /api/leaderboard` | None | Remove the current user’s public ranking. |
 

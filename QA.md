@@ -1,5 +1,7 @@
 # Bookworm issue catalog · 25 December 2026
 
+**Current access policy (26 December):** Guest reading and offline playback described in the historical checks below have been retired. Sign-in now precedes all library access. New checks cover direct links, authenticated playback, logout across tabs, and removal of older guest caches.
+
 Baseline: `e558bcd`. Scope: user journeys, content consistency, browser accessibility, performance, persistence, PWA lifecycle, imports, Cloudflare bindings and API integration. Tests use Edge on Windows, emulated mobile viewports, local Wrangler, Miniflare and simulated external services. See [TESTING.md](TESTING.md) for repeatable commands.
 
 ## Pass 1: functional and accessibility fixes
