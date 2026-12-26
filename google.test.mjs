@@ -34,6 +34,9 @@ test('Google web sign-in, returning reader and explicit account linking',async t
  const email='new@example.test';
  const first=await google(email);
  assert.equal(first.result.email,email);
+ assert.ok(Number.isInteger(first.result.expiresAt) && first.result.expiresAt > Date.now()/1000);
+ const me=await mf.dispatchFetch('https://bookworm.test/api/me',{headers:{cookie:first.cookie}});
+ assert.deepEqual(await me.json(),first.result);
  await post('logout',{},first.cookie);
  const again=await google(email);
  assert.equal(again.result.email,email);

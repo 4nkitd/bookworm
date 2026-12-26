@@ -11,7 +11,7 @@ const lifetime = 30 * 24 * 60 * 60;
 const cookieName = '__Host-bookworm';
 
 function json(data, status = 200, token) {
-  const headers = new Headers({ 'Cache-Control': 'no-store' });
+  const headers = new Headers({ 'Cache-Control': 'private, no-store' });
   if (token !== undefined) {
     headers.set('Set-Cookie', `${cookieName}=${token}; Path=/; Max-Age=${token ? lifetime : 0}; HttpOnly; Secure; SameSite=Lax`);
   }
@@ -176,8 +176,8 @@ async function speech(env, account, { text, lang, voice }) {
   return new Response(audio, { headers });
 }
 
-function profile(account) {
-  return { email: account.email, state: JSON.parse(account.progress), hasKey: Boolean(account.has_key) };
+function profile(account, expiresAt) {
+  return { email: account.email, state: JSON.parse(account.progress), hasKey: Boolean(account.has_key), expiresAt };
 }
 
 const fields = 'id, email, progress, sarvam_key IS NOT NULL AS has_key';
@@ -213,12 +213,12 @@ async function authenticate(request, db, register) {
 
 async function session(db,account) {
   const token = base64(random(32));
-  await db.batch([
+  const [, inserted] = await db.batch([
     db.prepare('DELETE FROM sessions WHERE expires_at <= unixepoch()'),
-    db.prepare('INSERT INTO sessions (token_hash, account_id, expires_at) VALUES (?, ?, unixepoch() + ?)')
+    db.prepare('INSERT INTO sessions (token_hash, account_id, expires_at) VALUES (?, ?, unixepoch() + ?) RETURNING expires_at')
       .bind(await tokenHash(token), account.id, lifetime)
   ]);
-  return json(profile(account), 200, token);
+  return json(profile(account, inserted.results[0].expires_at), 200, token);
 }
 
 const googleKeys=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
@@ -379,7 +379,7 @@ async function listBooks(env, accountId) {
       controller.close();
     }
   });
-  return new Response(stream, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  return new Response(stream, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' } });
 }
 
 async function deleteBook(env, accountId, id) {
@@ -391,11 +391,24 @@ async function deleteBook(env, accountId, id) {
   return json({ ok: true });
 }
 
-async function api(request, env, url) {
+const publicAssets = new Set([
+  '/', '/index.html', '/sw.js', '/push.js', '/manifest.webmanifest', '/privacy', '/privacy.html',
+  '/robots.txt', '/sitemap.xml', '/share.png', '/icon-192.png', '/icon-512.png', '/worm.svg',
+  '/gita.svg', '/rigveda.svg', '/river-notes.svg', '/riverside.svg', '/upanishads.svg'
+]);
+
+async function routeRequest(request, env, url) {
+  const path = url.pathname;
+  const read = request.method === 'GET' || request.method === 'HEAD';
+  if (read && (publicAssets.has(path) || /^\/assets\/[\w.-]+\.(?:m?js|css|woff2)$/.test(path))) {
+    return env.ASSETS.fetch(request);
+  }
+  const library = read && (path === '/books.json' || path === '/sources.txt' || path.startsWith('/intro/') || path.startsWith('/gita/'));
+  if (!library && !path.startsWith('/api/')) fail(404, 'Not found');
   const { DB: db } = env;
   const route = `${request.method} ${url.pathname}`;
   const origin = request.headers.get('Origin');
-  if (request.method !== 'GET' && origin && origin !== url.origin) fail(403, 'Invalid origin');
+  if (!read && origin && origin !== url.origin) fail(403, 'Invalid origin');
   if (['POST /api/login','POST /api/register','POST /api/google'].includes(route) && env.AUTH_LIMIT) {
     const key=request.headers.get('CF-Connecting-IP')||'local';
     if (!(await env.AUTH_LIMIT.limit({key})).success) fail(429,'Too many attempts. Try again in a minute.');
@@ -414,19 +427,24 @@ async function api(request, env, url) {
   const study = /^POST \/api\/(explain|direct-translate|assess|transcribe|dictate)$/.test(route);
   const usesSarvam = study || route === 'POST /api/speech' || route === 'POST /api/translate';
   const ranking=url.pathname==='/api/leaderboard'&&['GET','PUT','DELETE'].includes(request.method);
-  if (!ranking && !bookId && !usesSarvam && url.pathname !== '/api/reminders' &&
+  if (!library && !ranking && !bookId && !usesSarvam && url.pathname !== '/api/reminders' &&
       !['GET /api/me', 'PUT /api/state', 'PUT /api/key', 'GET /api/books', 'POST /api/books'].includes(route)) fail(404, 'Not found');
-  const columns = route === 'GET /api/me' ? fields : usesSarvam ? 'id, sarvam_key' : 'id, email';
+  const columns = route === 'GET /api/me' ? `${fields}, expires_at` : usesSarvam ? 'id, sarvam_key' : 'id, email';
   const account = hash && await db.prepare(`SELECT ${columns} FROM accounts
     JOIN sessions ON account_id = id WHERE token_hash = ? AND expires_at > unixepoch()`)
     .bind(hash).first();
-  if(ranking&&request.method==='GET')return leaderboard(db,account,'GET',url.searchParams.get('by'));
   if (!account) fail(401, 'Sign in required');
-  if(ranking)return leaderboard(db,account,request.method,null,request.method==='PUT'?await body(request):null);
+  if (library) {
+    const asset = await env.ASSETS.fetch(request);
+    const response = new Response(asset.body, asset);
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  }
+  if(ranking)return leaderboard(db,account,request.method,url.searchParams.get('by'),request.method==='PUT'?await body(request):null);
   if ((usesSarvam || route==='POST /api/books') && env.USAGE_LIMIT) {
     if (!(await env.USAGE_LIMIT.limit({key:String(account.id)})).success)fail(429,'Please wait a minute before trying again.');
   }
-  if (route === 'GET /api/me') return json(profile(account));
+  if (route === 'GET /api/me') return json(profile(account, account.expires_at));
   if (url.pathname === '/api/reminders') return reminders(request, env, account.id);
   if (route === 'GET /api/books') return listBooks(env, account.id);
   if (route === 'POST /api/books') return importBook(request, env, account.id);
@@ -484,9 +502,8 @@ export default {
   scheduled,
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname !== '/api' && !url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     try {
-      return await api(request, env, url);
+      return await routeRequest(request, env, url);
     } catch (error) {
       if (error instanceof Response) return error;
       return json({ error: 'Internal server error' }, 500);

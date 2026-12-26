@@ -5,12 +5,48 @@ import { build } from 'esbuild';
 import { Miniflare, Response } from 'miniflare';
 import { voices } from './voices.js';
 
+const bundle = await build({ entryPoints: ['worker.js'], bundle: true, format: 'esm', write: false });
+const worker = { modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2025-09-01', d1Databases: ['DB'] };
+
+test('public assets and signed-in library', async t => {
+  const { assets } = JSON.parse(readFileSync('wrangler.jsonc', 'utf8'));
+  assert.equal(assets.run_worker_first, true);
+  const mf = new Miniflare({
+    ...worker,
+    assets: { directory: 'public', binding: assets.binding, routerConfig: {
+      has_user_worker: true, invoke_user_worker_ahead_of_assets: assets.run_worker_first
+    } }
+  });
+  t.after(() => mf.dispose());
+  const db = await mf.getD1Database('DB');
+  await db.exec(readFileSync('schema.sql', 'utf8').replace(/\s+/g, ' ').replaceAll(';', ';\n'));
+  for (const path of ['manifest.webmanifest', 'worm.svg', 'share.png', 'privacy', 'robots.txt', 'sitemap.xml', 'push.js']) {
+    const response = await mf.dispatchFetch(`https://local/${path}`);
+    assert.equal(response.status, 200, path);
+    assert.ok((await response.arrayBuffer()).byteLength);
+  }
+  async function library(cookie) {
+    for (const path of ['books.json', 'sources.txt', 'intro/welcome-en.mp3', 'gita/01-01.mp3']) {
+      const response = await mf.dispatchFetch(`https://local/${path}`, { headers: cookie ? { cookie } : {} });
+      assert.equal(response.status, cookie ? 200 : 401, path);
+      assert.equal(response.headers.get('cache-control'), 'private, no-store');
+      if (cookie) assert.deepEqual(Buffer.from(await response.arrayBuffer()), readFileSync(`public/${path}`));
+      else assert.deepEqual(await response.json(), { error: 'Sign in required' });
+    }
+  }
+  await library(null);
+  const registration = await mf.dispatchFetch('https://local/api/register', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: 'reader@example.com', password: 'password' })
+  });
+  assert.equal(registration.status, 200);
+  await library(registration.headers.get('set-cookie').split(';')[0]);
+});
+
 test('private Worker APIs', async t => {
   const calls = [];
-  const bundle = await build({ entryPoints: ['worker.js'], bundle: true, format: 'esm', write: false });
   const mf = new Miniflare({
-    modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2025-09-01',
-    d1Databases: ['DB'], r2Buckets: ['PRIVATE'], bindings: { SARVAM_ENCRYPTION_KEY: Buffer.alloc(32).toString('base64') },
+    ...worker, r2Buckets: ['PRIVATE'], bindings: { SARVAM_ENCRYPTION_KEY: Buffer.alloc(32).toString('base64') },
     async outboundService(request) {
       if (request.headers.get('Content-Type')?.startsWith('multipart/form-data')) {
         const form = await request.formData();
@@ -46,14 +82,25 @@ test('private Worker APIs', async t => {
     if (response.status !== status) assert.fail(`${method} ${path}: ${response.status} ${await response.text()}`);
     return response;
   }
-  async function register(email) {
-    const response = await api(null, 'POST', 'register', { email, password: 'password' });
-    assert.deepEqual(await response.json(), { email, state: null, hasKey: false });
-    return response.headers.get('set-cookie').split(';')[0];
+  async function signIn(email, route = 'register') {
+    const response = await api(null, 'POST', route, { email, password: 'password' });
+    const cookie = response.headers.get('set-cookie').split(';')[0];
+    const profile = await response.json();
+    const { expiresAt } = profile;
+    assert.ok(Number.isInteger(expiresAt) && expiresAt > Date.now()/1000 && expiresAt <= Date.now()/1000 + 30*86400);
+    assert.deepEqual(profile, { email, state: null, hasKey: false, expiresAt });
+    assert.deepEqual(await (await api(cookie, 'GET', 'me')).json(), profile);
+    return cookie;
+  }
+  for (const path of ['me', 'leaderboard']) {
+    const response = await api(null, 'GET', path, null, 401);
+    assert.equal(response.headers.get('cache-control'), 'private, no-store');
   }
   for (const path of ['speech', 'translate', 'books', 'reminders','assess','explain','transcribe','dictate','direct-translate']) await api(null, 'POST', path, {}, 401);
-  const a = await register('a@example.com');
-  const b = await register('b@example.com');
+  const first = await signIn('a@example.com');
+  await api(first, 'POST', 'logout');
+  const a = await signIn('a@example.com', 'login');
+  const b = await signIn('b@example.com');
   assert.equal((await (await api(a,'PUT','state',{state:{lang:'hi'},revision:0})).json()).revision,1);
   await api(a,'PUT','state',{state:{lang:'en'},revision:0},409);
   assert.deepEqual((await (await api(a,'GET','me')).json()).state,{lang:'hi',_revision:1});
@@ -135,7 +182,7 @@ test('private Worker APIs', async t => {
   assert.deepEqual(await (await api(a, 'GET', 'books')).json(), { books: [] });
   assert.equal(calls.length, 6);
   const board=async (cookie,by='minutes')=>(await api(cookie,'GET','leaderboard?by='+by)).json();
-  assert.deepEqual(await board(null),{rows:[],mine:null});
+  assert.deepEqual(await board(a),{rows:[],mine:null});
   await api(a,'PUT','leaderboard',{name:'पाठक एक'});
   await api(b,'PUT','leaderboard',{name:'Reader B'});
   await api(a,'PUT','state',{state:{readingSeconds:120,done:['gita:0']}});
@@ -143,11 +190,11 @@ test('private Worker APIs', async t => {
   await api(b,'PUT','state',{state:{readingSeconds:60,chapters:Array.from({length:18},(_,i)=>i+1)},revision:2});
   assert.equal((await board(a)).mine.rank,1);
   assert.equal((await board(b,'books')).mine.rank,1);
-  assert.deepEqual((await board(null)).rows[0],{name:'पाठक एक',minutes:2,books:0,me:false,rank:1});
+  assert.deepEqual((await board(b)).rows[0],{name:'पाठक एक',minutes:2,books:0,me:false,rank:1});
   await api(a,'PUT','leaderboard',{name:'reader b'},409);
   await api(a,'PUT','leaderboard',{name:'Page turner'});
   assert.equal((await board(a)).mine.name,'Page turner');
   await api(a,'DELETE','leaderboard');
   await api(b,'DELETE','leaderboard');
-  assert.deepEqual(await board(null),{rows:[],mine:null});
+  assert.deepEqual(await board(a),{rows:[],mine:null});
 });
