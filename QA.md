@@ -60,3 +60,17 @@ Baseline `08f18df`, reviewed using Agent Browser CLI with the installed Microsof
 | 36 | Back from a book could loop back into its lesson. | Return to the previous book entry where possible. Verified lesson → book → browser Back returns to the shelf. |
 | 37 | Importing as a guest unexpectedly opened a password form, and authentication always sent readers to Profile. | Explained account requirements, made both account actions visible and restored the initiating flow, including Import. |
 | 38 | A slow deletion could redirect a reader after leaving the book. | Guard the pending operation, disable repeat submissions and refresh the currently visible collection. |
+
+## Launch review · 26 December 2026
+
+Baseline `e5c4e3e`. Checked the entry experience, link sharing, privacy and updates using Microsoft Edge.
+
+| ID | Finding | Release check |
+| --- | --- | --- |
+| 39 | The Hindi audiobook action ended at 817 px on a 375 × 740 screen. | A compact language chooser leaves both free entry points visible at six tested sizes from 320 × 660 to 1366 × 768. |
+| 40 | First load waited for the catalog before requesting account state. The offline shell also fetched the PDF parser for every visitor. | Load both requests in parallel, preload the illustration and catalog, and load PDF parsing code only for imports. PDF import and offline reading passed. |
+| 41 | Existing readers had no indication a new release was waiting. Cached public audio disappeared on upgrade. | A real browser service worker upgrade test verified the prompt stays hidden in a lesson, accepts on the book page and preserves played audio offline. |
+| 42 | Visitors lacked a single explanation of what is stored and what costs credits. | Linked `/privacy` from the welcome screen, account form and Profile. Added a confirmed guest progress reset. |
+| 43 | Shared URLs had no preview artwork or public book share action. | Added a 1200 × 630 preview, canonical and social metadata, and a public book share action with a copy fallback. Tested the share payload and verified private uploads do not show it. |
+
+Live Google SSO requires a configured OAuth web client. Email recovery, self-service account removal, third-party social card appearance and native iOS behavior remain outside these checks. The privacy page describes the current retention limitations.

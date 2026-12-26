@@ -2,7 +2,7 @@
 
 **Read a passage. Hear it in your language. Explain it in your own words.**
 
-[Try Bookworm](https://bookworm.4nkitd.workers.dev/) · [Listen to the full Gita in Hindi](https://bookworm.4nkitd.workers.dev/#gita) · [Start with Bhagavad Gita 2.47](https://bookworm.4nkitd.workers.dev/#read/gita/0) · [Run locally](#run-locally)
+[Try Bookworm](https://bookworm.4nkitd.workers.dev/) · [Listen to the full Gita in Hindi](https://bookworm.4nkitd.workers.dev/#gita) · [Start with Bhagavad Gita 2.47](https://bookworm.4nkitd.workers.dev/#read/gita/0) · [Privacy & data](https://bookworm.4nkitd.workers.dev/privacy) · [Run locally](#run-locally)
 
 ## 1. The idea
 
@@ -96,7 +96,7 @@ bun install --frozen-lockfile
 npm run dev
 ```
 
-Open [http://127.0.0.1:8787](http://127.0.0.1:8787). The development command builds the PWA, applies both local D1 schemas and starts Wrangler. Use `npm.cmd` if PowerShell blocks `npm.ps1`. Rebuild after frontend changes and close old tabs to activate a new service worker.
+Open [http://127.0.0.1:8787](http://127.0.0.1:8787). The development command builds the PWA, applies both local D1 schemas and starts Wrangler. Use `npm.cmd` if PowerShell blocks `npm.ps1`. Rebuild after frontend changes. Accept the update prompt outside the reader and audio player, or close all Bookworm tabs and reopen the app.
 
 ### Deploy your own instance
 
