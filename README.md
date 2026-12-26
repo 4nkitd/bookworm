@@ -18,7 +18,9 @@ The meaning is familiar, but the phrasing may sound closer to someone you know. 
 
 - **Listen to a complete book.** The free Hindi Bhagavad Gita audiobook covers the meanings of all 700 verses across 18 chapters in about 1 hour 43 minutes. Skip to a chapter, change the speed or return to your saved position. No account or API key required. Bhagavad Gita verse data from [readgita.com](https://readgita.com), adapted with chapter introductions and Sarvam narration under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Try a short lesson.** Explore 15 free lessons from the Bhagavad Gita, Rigveda and Isha Upanishad. Read in 24 languages or listen in 11, with no account or API key required.
-- **Build a habit.** Follow a lesson path, earn XP, keep a streak and opt into reminders that learn when you usually finish a lesson. Night Light gives the reader a warm evening palette.
+- **Find a book.** The [Bookshelf](https://bookworm.4nkitd.workers.dev/#shelf) gives each title one entry. Open [Bhagavad Gita](https://bookworm.4nkitd.workers.dev/#book/gita) to play the complete Hindi audiobook or study five selected passages. Rigveda and Upanishads are five-lesson previews.
+- **Follow your progress.** [Journey](https://bookworm.4nkitd.workers.dev/#journey) lists books in the order you first opened a lesson or started listening. Each book keeps its place when you return. Guided lessons and unique audiobook listening time have separate progress indicators. Earlier activity has no recorded start date.
+- **Build a habit.** Earn XP, keep a streak and opt into reminders that learn when you usually finish a lesson. Night Light gives the reader a warm evening palette.
 - **Bring your own book.** Sign in to import EPUB, text-based PDF, TXT or Markdown files. Bookworm splits the text into lessons and keeps uploads private to your account. Scans and protected books are unsupported.
 
 ![Bookworm mobile design: language selection, reading, home and lesson journey](design/mobile.png)

@@ -46,3 +46,17 @@ Baseline: `e558bcd`. Scope: user journeys, content consistency, browser accessib
 ## Verification boundaries
 
 The Google sign-in addition has separate browser and Worker tests using simulated callbacks and a local test identity provider. Live sign-in requires the Google OAuth web client ID. Paid Sarvam calls, natural speech quality, physical microphones, native OS push, iOS/Safari, and independent linguistic review remain unverified. Concurrent edits to the same field use the last submitted value. Offline account changes must sync before closing the tab. The test suite does not constitute a full accessibility certification.
+
+## Bookshelf and Journey review · 26 December 2026
+
+Baseline `08f18df`, reviewed using Agent Browser CLI with the installed Microsoft Edge browser.
+
+| ID | Symptom | Change and check |
+| --- | --- | --- |
+| 32 | The full Gita audiobook was a separate banner, while its shelf cover opened a five-lesson sample. | One cover opens a book page with direct playback of the 18 chapters and a separate guided lesson path. Old book-specific Journey links still work. |
+| 33 | Curated titles all said 0% without explaining scope. | The shelf identifies a full Hindi audiobook, previews and private books. The Gita study progress is separate from listening. |
+| 34 | Journey showed a single book’s lessons, even for a new reader. | Added empty state, chronological first-start records, dates, latest activity and per-book resume links. Earlier records are shown without fabricated dates. |
+| 35 | The player could report completion after skipping to the end. | Merge unique time ranges actually played, including across tabs. Seeking and repeated listening do not earn extra credit. Tested a skip to the final passage. |
+| 36 | Back from a book could loop back into its lesson. | Return to the previous book entry where possible. Verified lesson → book → browser Back returns to the shelf. |
+| 37 | Importing as a guest unexpectedly opened a password form, and authentication always sent readers to Profile. | Explained account requirements, made both account actions visible and restored the initiating flow, including Import. |
+| 38 | A slow deletion could redirect a reader after leaving the book. | Guard the pending operation, disable repeat submissions and refresh the currently visible collection. |
